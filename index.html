@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distribuição de obras</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23c8371e'/%3E%3Cpath d='M12 9v14l11-7z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#111,#eeeae4);--mute:light-dark(#6b665f,#a39d95);
+--line:light-dark(#d3cec6,#38332e);--soft:light-dark(#f3f1ed,#1d1a18);--acc:#c8371e;--accInk:light-dark(#b02e17,#ef6a51)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:700;letter-spacing:-.01em}
+h2{font-size:22px;margin:0 0 12px;font-weight:700}
+a{color:inherit}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+button.pri{background:var(--ink);color:var(--bg)}
+button.ghost{border-color:transparent;background:transparent}
+button.danger{color:var(--accInk);border-color:var(--accInk)}
+button:disabled{opacity:.6;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);width:100%}
+textarea{min-height:80px;resize:vertical}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px}
+.top .sub{color:var(--mute);margin-top:8px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:24px}
+.kpi{background:var(--panel);padding:14px 16px}
+.kpi b{display:block;font-size:34px;line-height:1.1}
+.kpi span{color:var(--mute);font-size:14px}
+.kpi.hot b{color:var(--accInk)}
+.next{font-size:14px;line-height:1.35;margin-top:4px}
+.next div{display:flex;justify-content:space-between;gap:8px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:20px 0 12px}
+.bar input{max-width:320px}.bar select{width:auto}
+.scroll{overflow-x:auto}
+.tbl{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap;background:var(--soft)}
+tbody tr:last-child td{border-bottom:0}
+th.obra{color:var(--ink);min-width:120px;max-width:170px;white-space:normal;line-height:1.2}
+th.obra a{text-decoration:none;border-bottom:1px solid var(--line)}
+td.fest{min-width:200px}
+td.fest b{display:block;font-weight:600}
+td.fest small,.dim{color:var(--mute);font-size:13px}
+td.num{white-space:nowrap}
+.ins{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.ins.aberta{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ins.urg{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ins.breve{border-style:dashed}
+.ins.enc{color:var(--mute)}
+.chip{display:inline-flex;align-items:center;min-height:36px;padding:0 10px;font-size:13px;font-weight:600;border-radius:999px;border:1px solid var(--line);background:transparent;white-space:nowrap}
+.chip.s-{color:var(--mute);font-weight:400}
+.chip.s-avaliar{border-style:dashed;border-color:var(--ink)}
+.chip.s-inscrito{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.s-selecionado{border:2px solid var(--acc);color:var(--accInk)}
+.chip.s-premiado{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip.s-nao{color:var(--mute);text-decoration:line-through}
+.chip.s-inelegivel,.chip.s-naoaplica{color:var(--mute);font-style:italic}
+.chip.s-inscrever{background:#ffd84a;border-color:#e0b400;color:#111}
+.chip.s-fechado{background:var(--soft);color:var(--mute)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:8px;text-decoration:none}
+.card:hover{border-color:var(--ink)}
+.card h3{margin:0;font-size:19px;line-height:1.2}
+.steps{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--soft)}
+.steps i{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute)}
+.empty{background:var(--panel);border:1px dashed var(--mute);border-radius:8px;padding:clamp(24px,5vw,56px);display:grid;gap:12px;justify-items:start}
+.empty h2{font-size:26px;margin:0}
+.empty p{margin:0;max-width:60ch;color:var(--mute)}
+.note{padding:10px 14px;border-radius:6px;background:var(--panel);border:1px solid var(--acc);margin-bottom:12px}
+.back{margin-bottom:20px}
+.nav{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding-inline:max(4vw,16px)}
+.nav .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;min-height:60px;padding-block:8px}
+.nav .brand{font-weight:700;font-size:17px;text-decoration:none}
+.nav .pv{font-size:13px;color:var(--mute);flex-basis:100%}
+.nav .btn[aria-current]{background:var(--ink);color:var(--bg)}
+.endnav{margin-top:24px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--mute);margin-top:10px}
+.syn{max-width:70ch;margin:16px 0 0}
+.share{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;margin-top:20px;display:grid;gap:8px}
+.login{max-width:420px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:24px;display:grid;gap:14px}
+.login h1{font-size:32px}
+.err{color:var(--accInk);font-size:14px;margin:0}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+dialog form{padding:20px;display:grid;gap:12px}
+dialog h2{margin:0}
+.opt{border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:grid;gap:10px}
+.opt h3{margin:0;font-size:18px}
+.opt p,.opt ol{margin:0}.opt ol{padding-inline-start:20px}
+.linkrow{display:flex;flex-wrap:wrap;gap:8px}.linkrow input{flex:1 1 220px;font-size:14px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.dlgacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-top:4px}
+.dlgacts div{display:flex;gap:8px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.toast.on{opacity:1}
+/* cliente */
+.cli .hero{background:var(--ink);color:var(--bg)}
+.cli .hero .meta{color:inherit;opacity:.75}
+.cli .lbl{font-size:14px;opacity:.75;margin-bottom:10px}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin-top:28px}
+.big div{border-top:2px solid currentColor;padding-top:8px}
+.big b{display:block;font-size:44px;line-height:1}
+.big .acc b{color:#ef6a51}
+.res{display:grid;gap:8px}
+.row{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
+.row.win{border-color:var(--acc);border-width:2px}
+.row b{font-weight:600}
+.foot{color:var(--mute);font-size:13px;margin-top:24px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:calc(8em + 12px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main id="app"><div class="band"><div class="wrap"><h1>Distribuição de obras</h1><p class="dim">Carregando…</p></div></div></main>
+
+<dialog id="dFest"><form id="fFest">
+  <h2 id="fFestT">Festival</h2>
+  <label>Nome da mostra ou festival<input id="fe_nome" required></label>
+  <div class="g2">
+    <label>Local<input id="fe_local" placeholder="Cidade, país"></label>
+    <label>Data do evento<input id="fe_evento" placeholder="ex.: 22 a 30 de janeiro"></label>
+  </div>
+  <div class="g2">
+    <label>Plataforma de inscrição<input id="fe_plat" list="plats" placeholder="FilmFreeway, site próprio…"></label>
+    <label>Valor da inscrição<input id="fe_valor" placeholder="Gratuito, R$ 60, US$ 25…"></label>
+  </div>
+  <datalist id="plats"><option>FilmFreeway</option><option>Festhome</option><option>Shortfilmdepot</option><option>Site do festival</option><option>E-mail</option></datalist>
+  <div class="g2">
+    <label>Abertura das inscrições<input id="fe_abre" type="date"></label>
+    <label>Prazo final<input id="fe_prazo" type="date"></label>
+  </div>
+  <label>Categorias aceitas<input id="fe_cat" placeholder="Curta, longa, documentário…"></label>
+  <label>Link do edital ou inscrição<input id="fe_link" type="url" placeholder="https://"></label>
+  <label>Notas<textarea id="fe_notas"></textarea></label>
+  <div class="dlgacts"><button type="button" class="danger" id="fe_del">Excluir</button><div><button type="button" class="ghost" data-close>Cancelar</button><button class="pri">Salvar</button></div></div>
+</form></dialog>
+
+<dialog id="dObra"><form id="fObra">
+  <h2 id="fObraT">Obra</h2>
+  <label>Título<input id="ob_titulo" required></label>
+  <div class="g2">
+    <label>Direção<input id="ob_dir"></label>
+    <label>Cliente / produtora<input id="ob_cli"></label>
+  </div>
+  <div class="g2">
+    <label>Ano<input id="ob_ano" inputmode="numeric"></label>
+    <label>Duração<input id="ob_dur" placeholder="ex.: 15 min"></label>
+  </div>
+  <div class="g2">
+    <label>Formato<select id="ob_fmt"><option>Curta-metragem</option><option>Média-metragem</option><option>Longa-metragem</option><option>Série</option><option>Videoclipe</option><option>Outro</option></select></label>
+    <label>Gênero<input id="ob_gen" placeholder="Ficção, documentário, animação…"></label>
+  </div>
+  <label>Sinopse<textarea id="ob_sin"></textarea></label>
+  <label>Notas internas<textarea id="ob_notas"></textarea></label>
+  <div class="dlgacts"><button type="button" class="danger" id="ob_del">Excluir</button><div><button type="button" class="ghost" data-close>Cancelar</button><button class="pri">Salvar</button></div></div>
+</form></dialog>
+
+<dialog id="dSt"><form id="fSt">
+  <h2 id="fStT">Status</h2>
+  <p class="dim" id="fStSub" style="margin:0"></p>
+  <label>Status<select id="st_s"></select></label>
+  <div class="g2">
+    <label>Data da inscrição ou resultado<input id="st_data" type="date"></label>
+    <label>Prêmio / seção (aparece ao cliente)<input id="st_premio" placeholder="ex.: Competitiva nacional"></label>
+  </div>
+  <label>Observação interna<textarea id="st_obs"></textarea></label>
+  <div class="dlgacts"><span></span><div><button type="button" class="ghost" data-close>Cancelar</button><button class="pri">Salvar</button></div></div>
+</form></dialog>
+
+<dialog id="dShare"><form id="fShare">
+  <h2>Compartilhar com o cliente</h2>
+  <p class="dim" id="shObra" style="margin:0"></p>
+  <section class="opt">
+    <h3>Opção 1: link que se atualiza sozinho</h3>
+    <p>Quem recebe este link vê só o relatório desta obra, sem login, e acompanha cada mudança de status. Valores, notas e as outras obras ficam de fora.</p>
+    <div class="linkrow"><input id="sh_link" readonly aria-label="Link da página do cliente"><button type="button" id="sh_copy">Copiar link</button></div>
+    <p class="dim">Enviou para a pessoa errada ou quer cortar o acesso? Gere um link novo: o anterior para de funcionar.</p>
+    <div class="acts"><a class="btn" id="sh_open" href="#">Ver página do cliente</a><button type="button" class="danger" id="sh_new">Gerar link novo</button></div>
+  </section>
+  <section class="opt">
+    <h3>Opção 2: página independente</h3>
+    <p>Um arquivo só com o relatório desta obra, como está hoje. Abre em qualquer navegador e pode ser enviado por e-mail ou WhatsApp. Não se atualiza: gere de novo quando houver novidades.</p>
+    <div class="acts"><button type="button" class="pri" id="sh_dl">Baixar página (.html)</button><button type="button" id="sh_txt">Copiar resumo em texto</button></div>
+  </section>
+  <div class="dlgacts"><span></span><button type="button" class="ghost" data-close>Fechar</button></div>
+</form></dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const ST=[["","Não inscrito"],["inscrever","Inscrever"],["avaliar","Avaliar"],["inscrito","Inscrito"],["selecionado","Selecionado"],["premiado","Premiado"],["nao","Não selecionado"],["fechado","Fechado"],["naoaplica","Não aplicável"],["inelegivel","Inelegível"]];
+const SL=Object.fromEntries(ST);
+const CLI_LBL={inscrito:"Aguardando resultado",selecionado:"Selecionado",premiado:"Premiado",nao:"Não selecionado"};
+const COL={inscrito:"var(--ink)",selecionado:"var(--accInk)",premiado:"var(--acc)",nao:"var(--line)"};
+const S={fest:[],obras:[],st:{},user:null,loaded:false,cli:null,cliTok:null};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pd=s=>{if(!s||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
+const fmt=s=>{const d=pd(s);return d?d.toLocaleDateString("pt-BR",{day:"2-digit",month:"short",year:"numeric"}).replace(/ de /g," ").replace(".",""):""};
+const days=s=>{const d=pd(s);return d?Math.round((d-today())/864e5):null};
+const nid=()=>Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
+const sid=(o,f)=>o+"__"+f;
+const getSt=(o,f)=>S.st[sid(o,f)]||{s:""};
+const safeUrl=u=>/^https:\/\//i.test(u||"")?u:"";
+const clean=r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v==null?"":v]));
+const nul=v=>v===""?null:v;
+const baseUrl=()=>location.href.split("#")[0];
+
+/* ---------- Supabase ---------- */
+const C=window.APP_CONFIG||{};
+const configured=C.SUPABASE_URL&&!/SEU-PROJETO/.test(C.SUPABASE_URL)&&C.SUPABASE_ANON_KEY&&!/COLE-AQUI/.test(C.SUPABASE_ANON_KEY);
+const sb=configured&&window.supabase?window.supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY):null;
+
+async function loadAll(){
+  if(!sb||!S.user)return;
+  const [f,o,s]=await Promise.all([sb.from("festivais").select("*"),sb.from("obras").select("*"),sb.from("status").select("*")]);
+  const e=f.error||o.error||s.error;
+  if(e){toast("Não foi possível carregar os dados: "+e.message);return}
+  S.fest=f.data.map(clean);S.obras=o.data.map(clean);
+  const m={};for(const r of s.data)m[sid(r.obra,r.fest)]=clean(r);S.st=m;S.loaded=true;render();
+}
+async function run(q,ok){
+  if(!sb)return false;
+  const {error}=await q;
+  if(error){toast("Não foi possível salvar: "+error.message);return false}
+  if(ok)toast(ok);await loadAll();return true;
+}
+async function loadCli(tok){
+  S.cliTok=tok;S.cli=undefined;render();
+  if(!sb){S.cli=null;render();return}
+  const {data,error}=await sb.rpc("relatorio_cliente",{p_token:tok});
+  S.cli=error||!data?null:data;render();
+}
+
+/* ---------- regras ---------- */
+function ins(f){
+  const dd=days(f.prazo),ab=days(f.abre);
+  if(dd===null)return{k:"",t:"Sem prazo",o:3};
+  if(dd<0)return{k:"enc",t:"Encerrada",o:4};
+  if(ab!==null&&ab>0)return{k:"breve",t:"Abre em "+fmt(f.abre),o:2};
+  return{k:dd<=7?"urg":"aberta",t:dd===0?"Último dia":"Aberta · "+dd+(dd===1?" dia":" dias"),o:dd<=7?0:1};
+}
+function sortFest(a){return[...a].sort((x,y)=>{const ix=ins(x),iy=ins(y);if(ix.o!==iy.o)return ix.o-iy.o;const dx=pd(x.prazo),dy=pd(y.prazo);if(ix.o===4)return(dy||0)-(dx||0);return(dx||9e15)-(dy||9e15)||String(x.nome).localeCompare(y.nome)})}
+function count(oid){const c={};for(const f of S.fest){const s=getSt(oid,f.id).s;c[s]=(c[s]||0)+1}return c}
+function chip(o,f){const st=getSt(o,f);const t=SL[st.s]||"Não inscrito";const lbl=st.s?t:"—";
+  return`<button class="chip s-${esc(st.s)}" data-st="${esc(o)}|${esc(f)}" aria-label="${esc(t)}: alterar status">${esc(lbl)}</button>`}
+function steps(c,total){return`<div class="steps">${["premiado","selecionado","inscrito","nao"].map(k=>c[k]?`<i style="width:${c[k]/total*100}%;background:${COL[k]}"></i>`:"").join("")}</div>`}
+function cliList(o){return sortFest(S.fest).map(f=>({f,st:getSt(o.id,f.id)})).filter(x=>x.st.s in CLI_LBL).map(({f,st})=>({nome:f.nome,local:f.local,evento:f.evento,s:st.s,premio:st.premio}))}
+
+/* ---------- telas ---------- */
+let filt={q:"",i:"todas"};
+function viewHome(){
+  const F=S.fest,O=[...S.obras].sort((a,b)=>String(a.titulo).localeCompare(b.titulo));
+  const open=F.filter(f=>{const k=ins(f).k;return k==="aberta"||k==="urg"});
+  const prox=sortFest(open).slice(0,3);
+  let insc=0,sel=0;for(const k in S.st){const s=S.st[k].s;if(s==="inscrito")insc++;if(s==="selecionado"||s==="premiado")sel++}
+  const urg=F.filter(f=>ins(f).k==="urg").length;
+  const rows=sortFest(F).filter(f=>{
+    const q=filt.q.trim().toLowerCase();if(q&&!(`${f.nome} ${f.local} ${f.plat} ${f.cat}`.toLowerCase().includes(q)))return false;
+    const k=ins(f).k;if(filt.i==="abertas")return k==="aberta"||k==="urg";if(filt.i==="breve")return k==="breve";if(filt.i==="enc")return k==="enc";return true});
+  const head=`<section class="band"><div class="wrap">
+   <div class="top"><div><h1>Distribuição de obras</h1><div class="sub">${F.length} mostras e festivais · ${O.length} obras em circulação</div></div>
+   <div class="acts"><button class="pri" data-act="newFest">+ Festival</button><button data-act="newObra">+ Obra</button></div></div>
+   <div class="kpis">
+    <div class="kpi hot"><b>${open.length}</b><span>inscrições abertas${urg?` · ${urg} vencem em até 7 dias`:""}</span></div>
+    <div class="kpi"><span>Próximos prazos</span><div class="next">${prox.length?prox.map(f=>`<div><span>${esc(f.nome)}</span><b style="font-size:14px;display:inline">${esc(fmt(f.prazo))}</b></div>`).join(""):"<div>Nenhum prazo em aberto</div>"}</div></div>
+    <div class="kpi"><b>${insc}</b><span>inscrições aguardando resultado</span></div>
+    <div class="kpi"><b>${sel}</b><span>seleções e prêmios</span></div>
+   </div></div></section>`;
+  if(!S.loaded)return head+`<section class="band" style="padding-top:0"><div class="wrap"><p class="dim">Carregando dados…</p></div></section>`;
+  if(!F.length&&!O.length)return head+`<section class="band" style="padding-top:0"><div class="wrap"><div class="empty">
+     <h2>Comece pela lista de festivais</h2>
+     <p>Cadastre as mostras e festivais com plataforma, prazo e valor de inscrição. Depois cadastre as obras: cada uma ganha uma coluna na grade, onde você marca se foi inscrita, selecionada ou premiada.</p>
+     <div class="acts"><button class="pri" data-act="newFest">+ Cadastrar festival</button><button data-act="newObra">+ Cadastrar obra</button></div></div></div></section>`;
+  return head+`<section class="band" style="padding-top:0"><div class="wrap">
+    <h2>Mostras e festivais</h2>
+    <div class="bar"><input id="q" type="search" placeholder="Buscar festival, local, plataforma…" value="${esc(filt.q)}" aria-label="Buscar">
+     <select id="fi" aria-label="Filtrar inscrições">${[["todas","Todas as inscrições"],["abertas","Abertas"],["breve","Abrem em breve"],["enc","Encerradas"]].map(([v,t])=>`<option value="${v}"${filt.i===v?" selected":""}>${t}</option>`).join("")}</select>
+     <span class="dim">Clique no status de uma obra para alterá-lo.</span></div>
+    <div class="tbl scroll"><table id="grid"><thead><tr><th>Festival</th><th>Inscrição</th><th>Prazo</th><th>Valor</th>${O.map(o=>`<th class="obra"><a href="#obra-${esc(o.id)}">${esc(o.titulo)}</a></th>`).join("")}<th></th></tr></thead>
+    <tbody>${rows.map(f=>{const i=ins(f);const u=safeUrl(f.link);return`<tr>
+      <td class="fest"><b>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(f.nome)}</a>`:esc(f.nome)}</b><small>${esc([f.local,f.evento].filter(Boolean).join(" · "))}</small></td>
+      <td><span class="ins ${i.k}">${esc(i.t)}</span>${f.plat?`<div class="dim">${esc(f.plat)}</div>`:""}</td>
+      <td class="num">${esc(fmt(f.prazo))||'<span class="dim">—</span>'}</td>
+      <td class="num">${esc(f.valor)||'<span class="dim">—</span>'}</td>
+      ${O.map(o=>`<td>${chip(o.id,f.id)}</td>`).join("")}
+      <td><button class="ghost" data-ef="${esc(f.id)}" aria-label="Editar ${esc(f.nome)}">Editar</button></td></tr>`}).join("")||`<tr><td colspan="${5+O.length}" class="dim">Nenhum festival neste filtro.</td></tr>`}</tbody></table></div>
+    </div></section>
+    <section class="band" style="padding-top:0"><div class="wrap"><h2>Obras</h2>
+    ${O.length?`<div class="cards">${O.map(o=>{const c=count(o.id);const tot=F.length||1;return`<a class="card" href="#obra-${esc(o.id)}"><h3>${esc(o.titulo)}</h3>
+      <div class="dim">${esc([o.dir,o.ano,o.fmt].filter(Boolean).join(" · "))}</div>${steps(c,tot)}
+      <div class="legend"><span>${c.inscrito||0} inscrito</span><span>${c.selecionado||0} selecionado</span><span>${c.premiado||0} premiado</span><span>${c.nao||0} não sel.</span></div></a>`}).join("")}</div>`
+      :`<div class="empty"><p>Nenhuma obra cadastrada ainda.</p><button data-act="newObra">+ Cadastrar obra</button></div>`}
+    </div></section>`;
+}
+
+function viewObra(id){
+  const o=S.obras.find(x=>x.id===id);
+  if(!o)return`<section class="band"><div class="wrap"><a class="back btn" href="#">← Voltar para a página inicial</a><h1>Obra não encontrada</h1><p class="dim">${S.loaded?"Ela pode ter sido excluída.":"Carregando…"}</p></div></section>`;
+  const F=sortFest(S.fest);const c=count(o.id);
+  return`<section class="band"><div class="wrap">
+   <a class="back btn" href="#">← Voltar para a página inicial</a>
+   <div class="top"><div><h1>${esc(o.titulo)}</h1><div class="meta">${[o.dir&&"Direção: "+o.dir,o.cli&&"Cliente: "+o.cli,o.ano,o.dur,o.fmt,o.gen].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join("")}</div></div>
+   <div class="acts"><button data-eo="${esc(o.id)}">Editar obra</button><button class="pri" data-share="${esc(o.id)}">Compartilhar com o cliente</button></div></div>
+   ${o.sin?`<p class="syn">${esc(o.sin)}</p>`:""}${o.notas?`<p class="syn dim">Notas internas: ${esc(o.notas)}</p>`:""}
+   <div class="kpis">${[["inscrito","aguardando resultado"],["selecionado","seleções"],["premiado","prêmios"],["nao","não selecionado"]].map(([k,t])=>`<div class="kpi${k==="premiado"||k==="selecionado"?" hot":""}"><b>${c[k]||0}</b><span>${t}</span></div>`).join("")}</div>
+   <div class="share"><b>Página para o cliente</b><span class="dim">Uma versão somente leitura desta obra, sem valores nem observações internas. Envie como link que se atualiza sozinho ou como página independente.</span>
+   <div class="acts"><button class="pri" data-share="${esc(o.id)}">Compartilhar com o cliente</button><a class="btn" href="#cliente-${esc(o.token)}">Ver página do cliente</a></div></div>
+  </div></section>
+  <section class="band" style="padding-top:0"><div class="wrap"><h2>Festivais</h2>
+   <div class="tbl scroll"><table class="stack"><thead><tr><th>Festival</th><th>Inscrição</th><th>Prazo</th><th>Valor</th><th>Status</th><th>Data</th><th>Seção / prêmio</th><th>Observação</th></tr></thead>
+   <tbody>${F.map(f=>{const st=getSt(o.id,f.id);const i=ins(f);return`<tr><td class="fest"><b>${esc(f.nome)}</b><small>${esc(f.local)}</small></td><td><span class="ins ${i.k}">${esc(i.t)}</span></td><td class="num">${esc(fmt(f.prazo))}</td><td class="num">${esc(f.valor)}</td><td>${chip(o.id,f.id)}</td><td class="num">${esc(fmt(st.data))}</td><td>${esc(st.premio)}</td><td class="dim">${esc(st.obs)}</td></tr>`}).join("")||`<tr><td colspan="8" class="dim">Nenhum festival cadastrado.</td></tr>`}</tbody></table></div>
+   <div class="endnav"><a class="btn" href="#">← Voltar para a página inicial</a></div>
+  </div></section>`;
+}
+
+/* relatório do cliente: o = dados públicos da obra, list = [{nome,local,evento,s,premio}] */
+function viewCli(o,list){
+  const ord={premiado:0,selecionado:1,inscrito:2,nao:3};
+  list=list.filter(x=>x.s in ord).sort((a,b)=>ord[a.s]-ord[b.s]);
+  const n=k=>list.filter(x=>x.s===k).length;
+  return`<div class="cli"><section class="band hero"><div class="wrap">
+   <div class="lbl">Relatório de distribuição em festivais</div>
+   <h1>${esc(o.titulo)}</h1>
+   <div class="meta">${[o.dir&&"Direção: "+o.dir,o.ano,o.dur,o.fmt,o.gen].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join("")}</div>
+   <div class="big"><div><b>${list.length}</b>festivais inscritos</div><div class="acc"><b>${n("selecionado")+n("premiado")}</b>seleções</div><div class="acc"><b>${n("premiado")}</b>prêmios</div><div><b>${n("inscrito")}</b>aguardando resultado</div></div>
+  </div></section>
+  <section class="band"><div class="wrap">
+   ${o.sin?`<p class="syn" style="margin:0 0 24px">${esc(o.sin)}</p>`:""}
+   <h2>Percurso em festivais</h2>
+   <div class="res">${list.map(x=>`<div class="row${x.s==="premiado"||x.s==="selecionado"?" win":""}"><div><b>${esc(x.nome)}</b><div class="dim">${esc([x.local,x.evento,x.premio].filter(Boolean).join(" · "))}</div></div><span class="chip s-${esc(x.s)}">${esc(CLI_LBL[x.s])}</span></div>`).join("")||`<div class="empty"><p>As inscrições desta obra ainda não começaram. Esta página se atualiza conforme o andamento.</p></div>`}</div>
+   <p class="foot">Atualizado em ${esc(today().toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"}))}.</p>
+  </div></section></div>`;
+}
+
+function viewLogin(msg){
+  return`<section class="band" style="min-height:100dvh;display:grid;align-items:center"><form class="login" id="fLogin">
+   <h1>Distribuição de obras</h1><p class="dim" style="margin:0">Entre com o e-mail e a senha da equipe.</p>
+   <label>E-mail<input id="lg_email" type="email" autocomplete="username" required></label>
+   <label>Senha<input id="lg_pass" type="password" autocomplete="current-password" required></label>
+   ${msg?`<p class="err">${esc(msg)}</p>`:""}
+   <button class="pri" id="lg_btn">Entrar</button></form></section>`;
+}
+function viewSetup(){
+  return`<section class="band"><div class="wrap"><h1>Distribuição de obras</h1>
+   <div class="note" style="margin-top:20px">${sb===null&&configured?"Não foi possível carregar a biblioteca do Supabase. Verifique a conexão e recarregue a página.":"Falta configurar o banco de dados: preencha o arquivo <b>config.js</b> com a URL e a chave anon do seu projeto no Supabase. O passo a passo está no LEIAME.md."}</div></div></section>`;
+}
+
+function navBar(h,tok){
+  return`<nav class="nav" aria-label="Navegação"><div class="wrap"><a class="brand" href="#">Distribuição de obras</a><div class="acts">${tok&&S.obras.find(o=>o.token===tok)?`<a class="btn" href="#obra-${esc(S.obras.find(o=>o.token===tok).id)}">← Voltar para a obra</a>`:""}<a class="btn" href="#"${h===""?' aria-current="page"':""}>Página inicial</a><button class="ghost" data-act="logout">Sair</button></div>${tok?`<span class="pv">Página do cliente. Esta barra aparece só para a equipe: o cliente vê apenas o relatório.</span>`:""}</div></nav>`}
+
+function route(){
+  const h=location.hash.slice(1);let m;const app=$("app");
+  const keepQ=document.activeElement&&document.activeElement.id==="q";
+  if(!sb){app.innerHTML=viewSetup();return}
+  if(m=h.match(/^cliente-([0-9a-f-]{36})$/i)){
+    if(S.cliTok!==m[1]){loadCli(m[1]);return}
+    const top=S.user?navBar(h,m[1]):"";
+    if(S.cli===undefined)app.innerHTML=top+`<section class="band"><div class="wrap"><p class="dim">Carregando relatório…</p></div></section>`;
+    else if(!S.cli)app.innerHTML=top+`<section class="band"><div class="wrap"><h1>Relatório não encontrado</h1><p class="dim">Este link não é mais válido. Peça um link atualizado a quem enviou.</p></div></section>`;
+    else app.innerHTML=top+viewCli(S.cli.obra,S.cli.festivais||[]);
+    return}
+  S.cliTok=null;
+  if(!S.user){if(!$("fLogin"))app.innerHTML=viewLogin(S.loginMsg);return}
+  app.innerHTML=navBar(h)+((m=h.match(/^obra-([\w]+)$/))?viewObra(m[1]):viewHome());
+  if(keepQ&&$("q")){const q=$("q");q.focus();q.setSelectionRange(q.value.length,q.value.length)}
+}
+let rt=0;const render=()=>{cancelAnimationFrame(rt);rt=requestAnimationFrame(route)};
+addEventListener("hashchange",()=>{route();scrollTo(0,0)});
+
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),3200)}
+
+/* ---------- arquivos para o cliente ---------- */
+function standalone(o){const css=document.querySelector("head style").textContent;
+  return`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(o.titulo)}: relatório de distribuição</title><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet"><style>${css}</style></head><body>${viewCli(o,cliList(o))}</body></html>`}
+function resumo(o){const g={premiado:[],selecionado:[],inscrito:[],nao:[]};
+  for(const x of cliList(o))g[x.s].push("• "+x.nome+(x.premio?" ("+x.premio+")":""));
+  const parts=[["premiado","Premiado"],["selecionado","Selecionado"],["inscrito","Aguardando resultado"],["nao","Não selecionado"]].filter(([k])=>g[k].length).map(([k,t])=>t+":\n"+g[k].join("\n"));
+  return`${o.titulo}: percurso em festivais\nAtualizado em ${today().toLocaleDateString("pt-BR")}\n\n`+(parts.join("\n\n")||"As inscrições ainda não começaram.")}
+function baixar(nome,texto){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([texto],{type:"text/html;charset=utf-8"}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+async function copiar(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch{toast("Não foi possível copiar automaticamente.")}}
+
+/* ---------- diálogos ---------- */
+const FF={nome:"fe_nome",local:"fe_local",evento:"fe_evento",plat:"fe_plat",valor:"fe_valor",abre:"fe_abre",prazo:"fe_prazo",cat:"fe_cat",link:"fe_link",notas:"fe_notas"};
+const OF={titulo:"ob_titulo",dir:"ob_dir",cli:"ob_cli",ano:"ob_ano",dur:"ob_dur",fmt:"ob_fmt",gen:"ob_gen",sin:"ob_sin",notas:"ob_notas"};
+let cur={};
+function openForm(dlg,map,obj,title,tEl,delBtn){for(const k in map)$(map[k]).value=obj[k]||(k==="fmt"?"Curta-metragem":"");$(tEl).textContent=title;$(delBtn).hidden=!obj.id;$(dlg).showModal()}
+const read=map=>Object.fromEntries(Object.entries(map).map(([k,i])=>[k,$(i).value.trim()]));
+$("st_s").innerHTML=ST.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");
+function openShare(o){cur.sh=o.id;$("shObra").textContent=o.titulo;$("sh_link").value=baseUrl()+"#cliente-"+o.token;$("sh_open").href="#cliente-"+o.token;
+  const b=$("sh_new");b.dataset.sure="";b.textContent="Gerar link novo";if(!$("dShare").open)$("dShare").showModal()}
+
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("button,[data-act]");if(!t)return;
+  if(t.dataset.close!==undefined){t.closest("dialog").close();return}
+  const a=t.dataset.act;
+  if(a==="newFest"){cur.f=null;openForm("dFest",FF,{},"Novo festival","fFestT","fe_del")}
+  else if(a==="newObra"){cur.o=null;openForm("dObra",OF,{},"Nova obra","fObraT","ob_del")}
+  else if(a==="logout"){await sb.auth.signOut();location.hash=""}
+  else if(t.dataset.ef){const f=S.fest.find(x=>x.id===t.dataset.ef);cur.f=f.id;openForm("dFest",FF,f,"Editar festival","fFestT","fe_del")}
+  else if(t.dataset.eo){const o=S.obras.find(x=>x.id===t.dataset.eo);cur.o=o.id;openForm("dObra",OF,o,"Editar obra","fObraT","ob_del")}
+  else if(t.dataset.st){const[o,f]=t.dataset.st.split("|");cur.s={o,f};const st=getSt(o,f);
+    $("st_s").value=st.s||"";$("st_data").value=st.data||"";$("st_premio").value=st.premio||"";$("st_obs").value=st.obs||"";
+    $("fStT").textContent=S.obras.find(x=>x.id===o)?.titulo||"Status";$("fStSub").textContent=S.fest.find(x=>x.id===f)?.nome||"";$("dSt").showModal();$("st_s").focus()}
+  else if(t.dataset.share){const o=S.obras.find(x=>x.id===t.dataset.share);if(o)openShare(o)}
+  else if(t.id==="sh_copy")copiar($("sh_link").value,"Link copiado.");
+  else if(t.id==="sh_txt"){const o=S.obras.find(x=>x.id===cur.sh);if(o)copiar(resumo(o),"Resumo copiado.")}
+  else if(t.id==="sh_dl"){const o=S.obras.find(x=>x.id===cur.sh);if(o){baixar("Relatório - "+String(o.titulo).replace(/[\\/:*?"<>|]+/g,"-")+".html",standalone(o));toast("Arquivo baixado.")}}
+  else if(t.id==="sh_new"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="Confirmar: o link atual vai parar de funcionar";return}
+    const id=cur.sh;t.disabled=true;const ok=await run(sb.from("obras").update({token:crypto.randomUUID()}).eq("id",id),"Link novo gerado. O anterior não funciona mais.");t.disabled=false;
+    const o=S.obras.find(x=>x.id===id);if(ok&&o)openShare(o)}
+  else if(t.id==="fe_del"&&cur.f){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="Confirmar exclusão";return}
+    $("dFest").close();run(sb.from("festivais").delete().eq("id",cur.f),"Festival excluído.")}
+  else if(t.id==="ob_del"&&cur.o){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="Confirmar exclusão";return}
+    $("dObra").close();if(await run(sb.from("obras").delete().eq("id",cur.o),"Obra excluída."))location.hash=""}
+});
+for(const d of["dFest","dObra"])$(d).addEventListener("close",()=>{for(const b of $(d).querySelectorAll(".danger")){b.dataset.sure="";b.textContent="Excluir"}});
+
+$("fFest").addEventListener("submit",async e=>{e.preventDefault();const v=read(FF);if(v.link&&!safeUrl(v.link))v.link="https://"+v.link.replace(/^\w+:\/\//,"");
+  const novo=!cur.f;const id=cur.f||nid();$("dFest").close();
+  run(sb.from("festivais").upsert({id,...v,abre:nul(v.abre),prazo:nul(v.prazo)}),novo?"Festival cadastrado.":"Festival atualizado.")});
+$("fObra").addEventListener("submit",async e=>{e.preventDefault();const v=read(OF);const novo=!cur.o;const id=cur.o||nid();$("dObra").close();
+  if(await run(sb.from("obras").upsert({id,...v}),novo?"Obra cadastrada.":"Obra atualizada.")&&novo)location.hash="obra-"+id});
+$("fSt").addEventListener("submit",async e=>{e.preventDefault();const{o,f}=cur.s;const v={s:$("st_s").value,data:$("st_data").value,premio:$("st_premio").value.trim(),obs:$("st_obs").value.trim()};$("dSt").close();
+  const old=getSt(o,f);if(old.s===v.s&&(old.data||"")===v.data&&(old.premio||"")===v.premio&&(old.obs||"")===v.obs)return;
+  const vazio=!v.s&&!v.data&&!v.premio&&!v.obs;
+  run(vazio?sb.from("status").delete().eq("obra",o).eq("fest",f):sb.from("status").upsert({obra:o,fest:f,...v,data:nul(v.data),atualizado:new Date().toISOString()}),"Status: "+SL[v.s])});
+$("fShare").addEventListener("submit",e=>e.preventDefault());
+
+document.addEventListener("submit",async e=>{if(e.target.id!=="fLogin")return;e.preventDefault();
+  const b=$("lg_btn");b.disabled=true;
+  const {error}=await sb.auth.signInWithPassword({email:$("lg_email").value.trim(),password:$("lg_pass").value});
+  b.disabled=false;if(error){S.loginMsg="E-mail ou senha incorretos.";$("app").innerHTML=viewLogin(S.loginMsg);$("lg_email").focus()}});
+document.addEventListener("input",e=>{if(e.target.id==="q"){filt.q=e.target.value;render()}});
+document.addEventListener("change",e=>{if(e.target.id==="fi"){filt.i=e.target.value;render()}});
+
+/* ---------- início ---------- */
+if(sb){
+  sb.auth.onAuthStateChange((ev,session)=>{const u=session?.user||null;const mudou=(u&&u.id)!==(S.user&&S.user.id);S.user=u;
+    if(mudou){S.loaded=false;S.loginMsg="";if(u)loadAll();else{S.fest=[];S.obras=[];S.st={}}render()}});
+  sb.auth.getSession().then(({data})=>{S.user=data.session?.user||null;if(S.user)loadAll();render()});
+  addEventListener("focus",()=>{if(S.user&&!document.querySelector("dialog[open]"))loadAll()});
+  setInterval(()=>{if(S.user&&document.visibilityState==="visible"&&!document.querySelector("dialog[open]"))loadAll();
+    const h=location.hash.match(/^#cliente-(.+)$/);if(h&&!S.user&&document.visibilityState==="visible")sb.rpc("relatorio_cliente",{p_token:h[1]}).then(({data,error})=>{if(!error&&data){S.cli=data;render()}})},60000);
+}
+route();
+}
+</script>
+</body>
+</html>
