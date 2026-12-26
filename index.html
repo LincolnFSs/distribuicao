@@ -109,6 +109,8 @@ tr.hoje button.ghost{color:#fff;border-color:#fff}
 .nav .pv{font-size:13px;color:var(--mute);flex-basis:100%}
 .nav .btn[aria-current]{background:var(--ink);color:var(--bg)}
 .endnav{margin-top:24px}
+.sechead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:12px}.sechead h2{margin:0}
+.hist{margin-bottom:36px}.premios{white-space:pre-line;font-weight:600;color:var(--accInk)}
 .meta{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--mute);margin-top:10px}
 .syn{max-width:70ch;margin:16px 0 0}
 .share{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;margin-top:20px;display:grid;gap:8px}
@@ -203,6 +205,18 @@ dialog h2{margin:0}
   <div class="dlgacts"><button type="button" class="danger" id="ob_del">Excluir</button><div><button type="button" class="ghost" data-close>Cancelar</button><button class="pri">Salvar</button></div></div>
 </form></dialog>
 
+<dialog id="dHist"><form id="fHist">
+  <h2 id="fHistT">Participação anterior</h2>
+  <p class="dim" id="fHistSub" style="margin:0"></p>
+  <label>Nome da mostra ou festival<input id="hi_nome" required></label>
+  <div class="g2">
+    <label>Local<input id="hi_local" placeholder="Cidade, país"></label>
+    <label>Ano da participação<input id="hi_ano" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" title="Use quatro números, por exemplo 2024" placeholder="ex.: 2024"></label>
+  </div>
+  <label>Premiações (uma por linha)<textarea id="hi_premios" placeholder="ex.: Melhor curta-metragem"></textarea></label>
+  <div class="dlgacts"><button type="button" class="danger" id="hi_del">Excluir</button><div><button type="button" class="ghost" data-close>Cancelar</button><button class="pri">Salvar</button></div></div>
+</form></dialog>
+
 <dialog id="dSt"><form id="fSt">
   <h2 id="fStT">Status</h2>
   <p class="dim" id="fStSub" style="margin:0"></p>
@@ -247,7 +261,7 @@ const COL={inscrito:"var(--ink)",selecionado:"var(--accInk)",premiado:"var(--acc
 const TIPO={nacional:"Nacional",internacional:"Internacional"};
 const PEND=["","inscrever","avaliar"]; // ainda sem inscrição: viram Fechado quando o prazo passa
 const POR_PAG=10;
-const S={fmap:{},fest:[],obras:[],st:{},user:null,loaded:false,cli:null,cliTok:null};
+const S={hist:[],histOk:true,fmap:{},fest:[],obras:[],st:{},user:null,loaded:false,cli:null,cliTok:null};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pd=s=>{if(!s||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
@@ -278,13 +292,14 @@ const sb=configured&&window.supabase?window.supabase.createClient(C.SUPABASE_URL
 
 async function loadAll(){
   if(!sb||!S.user)return;
-  const [f,o,s]=await Promise.all([sb.from("festivais").select("*"),sb.from("obras").select("*"),sb.from("status").select("*")]);
+  const [f,o,s,h]=await Promise.all([sb.from("festivais").select("*"),sb.from("obras").select("*"),sb.from("status").select("*"),sb.from("historico").select("*")]);
   const e=f.error||o.error||s.error;
   if(e){toast("Não foi possível carregar os dados: "+e.message);return}
+  S.histOk=!h.error;S.histErro=h.error?erroMsg(h.error):"";if(!h.error)S.hist=h.data.map(clean); // sem a tabela nova, o resto continua funcionando
   S.fest=f.data.map(clean);S.obras=o.data.map(clean);S.fmap=Object.fromEntries(S.fest.map(x=>[x.id,x]));
   const m={};for(const r of s.data)m[sid(r.obra,r.fest)]=clean(r);S.st=m;S.loaded=true;render();
 }
-const erroMsg=e=>/schema cache|bucket not found/i.test(e.message)?"o banco ainda não foi atualizado. Rode o arquivo 3-atualizacao.sql no Supabase.":e.message;
+const erroMsg=e=>/historico/i.test(e.message)&&/schema cache|does not exist/i.test(e.message)?"o banco ainda não foi atualizado. Rode o arquivo 4-participacoes.sql no Supabase.":/schema cache|bucket not found/i.test(e.message)?"o banco ainda não foi atualizado. Rode o arquivo 3-atualizacao.sql no Supabase.":e.message;
 async function run(q,ok){
   if(!sb)return false;
   const {error}=await q;
@@ -383,6 +398,14 @@ function viewHome(){
     </div></section>`;
 }
 
+function histObra(o){
+  const H=S.hist.filter(h=>h.obra===o.id).sort((a,b)=>(Number(b.ano)||0)-(Number(a.ano)||0)||String(a.nome).localeCompare(b.nome));
+  return`<div class="hist"><div class="sechead"><h2>Participações anteriores</h2>${S.histOk?`<button data-nh="${esc(o.id)}">+ Participação</button>`:""}</div>
+   ${!S.histOk?`<p class="note">Não foi possível carregar esta lista: ${esc(S.histErro)}</p>`
+    :H.length?`<div class="tbl scroll"><table class="stack"><thead><tr><th>Mostra ou festival</th><th>Ano</th><th>Premiações</th><th></th></tr></thead>
+   <tbody>${H.map(h=>`<tr><td class="fest"><b>${esc(h.nome)}</b><small>${esc(h.local)}</small></td><td class="num">${esc(h.ano)}</td><td class="premios">${esc(h.premios)}</td><td><button class="ghost" data-eh="${esc(h.id)}" aria-label="Editar ${esc(h.nome)}">Editar</button></td></tr>`).join("")}</tbody></table></div>`
+    :`<p class="dim">Nenhuma participação cadastrada. Registre aqui as mostras e festivais de que a obra já participou.</p>`}</div>`;
+}
 function viewObra(id){
   const o=S.obras.find(x=>x.id===id);
   if(!o)return`<section class="band"><div class="wrap"><a class="back btn" href="#">← Voltar para a página inicial</a><h1>Obra não encontrada</h1><p class="dim">${S.loaded?"Ela pode ter sido excluída.":"Carregando…"}</p></div></section>`;
@@ -397,7 +420,7 @@ function viewObra(id){
    <div class="share"><b>Página para o cliente</b><span class="dim">Uma versão somente leitura desta obra, com valor da inscrição e data de resposta, sem notas nem observações internas. Envie como link que se atualiza sozinho ou como página independente.</span>
    <div class="acts"><button class="pri" data-share="${esc(o.id)}">Compartilhar com o cliente</button><a class="btn" href="#cliente-${esc(o.token)}">Ver página do cliente</a></div></div>
   </div></section>
-  <section class="band" style="padding-top:0"><div class="wrap"><h2>Festivais</h2>
+  <section class="band" style="padding-top:0"><div class="wrap">${histObra(o)}<h2>Festivais</h2>
    <div class="tbl scroll"><table class="stack"><thead><tr><th>Festival</th><th>Inscrição</th><th>Prazo</th><th>Resposta</th><th>Valor</th><th>Status</th><th>Data</th><th>Seção / prêmio</th><th>Observação</th></tr></thead>
    <tbody>${F.map(f=>{const st=getSt(o.id,f.id);const i=ins(f);return`<tr${i.k==="hoje"?' class="hoje"':""}><td class="fest"><b>${esc(f.nome)}</b><small>${esc(f.local)}</small> ${tag(f.tipo)}</td><td><span class="ins ${i.k}">${esc(i.t)}</span></td><td class="num">${esc(fmt(f.prazo))}</td><td class="num">${esc(fmt(f.resposta))}</td><td class="num">${esc(f.valor)}</td><td>${chip(o.id,f.id)}</td><td class="num">${esc(fmt(st.data))}</td><td>${esc(st.premio)}</td><td class="dim">${esc(st.obs)}</td></tr>`}).join("")||`<tr><td colspan="9" class="dim">Nenhum festival cadastrado.</td></tr>`}</tbody></table></div>
    <div class="endnav"><a class="btn" href="#">← Voltar para a página inicial</a></div>
@@ -482,6 +505,8 @@ async function copiar(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)
 /* ---------- diálogos ---------- */
 const FF={nome:"fe_nome",local:"fe_local",evento:"fe_evento",plat:"fe_plat",valor:"fe_valor",abre:"fe_abre",prazo:"fe_prazo",resposta:"fe_resposta",tipo:"fe_tipo",cat:"fe_cat",link:"fe_link",notas:"fe_notas"};
 const OF={titulo:"ob_titulo",tmdb:"ob_tmdb",dir:"ob_dir",cli:"ob_cli",ano:"ob_ano",dur:"ob_dur",fmt:"ob_fmt",gen:"ob_gen",sin:"ob_sin",notas:"ob_notas"};
+const HF={nome:"hi_nome",local:"hi_local",ano:"hi_ano",premios:"hi_premios"};
+function openHist(h,obra){cur.h=h.id||null;cur.ho=obra;$("fHistSub").textContent=S.obras.find(x=>x.id===obra)?.titulo||"";openForm("dHist",HF,h,h.id?"Editar participação":"Nova participação","fHistT","hi_del")}
 let cur={};
 function openForm(dlg,map,obj,title,tEl,delBtn){for(const k in map)$(map[k]).value=obj[k]||(k==="fmt"?"Curta-metragem":"");$(tEl).textContent=title;$(delBtn).hidden=!obj.id;$(dlg).showModal()}
 function verCapa(u){$("ob_prev").hidden=$("ob_semcapa").hidden=!u;if(u)$("ob_prev").src=u;else $("ob_prev").removeAttribute("src")}
@@ -506,6 +531,10 @@ document.addEventListener("click",async e=>{
     $("st_s").value=st.s||"";$("st_data").value=st.data||"";$("st_premio").value=st.premio||"";$("st_obs").value=st.obs||"";
     $("fStT").textContent=S.obras.find(x=>x.id===o)?.titulo||"Status";$("fStSub").textContent=S.fmap[f]?.nome||"";
     $("fStAuto").hidden=!st.auto;$("fStAuto").textContent=st.auto?"Fechado automaticamente: o prazo terminou em "+fmt(S.fmap[f].prazo)+" sem inscrição.":"";$("dSt").showModal();$("st_s").focus()}
+  else if(t.dataset.nh)openHist({},t.dataset.nh);
+  else if(t.dataset.eh){const h=S.hist.find(x=>x.id===t.dataset.eh);if(h)openHist(h,h.obra)}
+  else if(t.id==="hi_del"&&cur.h){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="Confirmar exclusão";return}
+    $("dHist").close();run(sb.from("historico").delete().eq("id",cur.h),"Participação excluída.")}
   else if(t.dataset.share){const o=S.obras.find(x=>x.id===t.dataset.share);if(o)openShare(o)}
   else if(t.id==="sh_copy")copiar($("sh_link").value,"Link copiado.");
   else if(t.id==="sh_txt"){const o=S.obras.find(x=>x.id===cur.sh);if(o)copiar(resumo(o),"Resumo copiado.")}
@@ -518,7 +547,7 @@ document.addEventListener("click",async e=>{
   else if(t.id==="ob_del"&&cur.o){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="Confirmar exclusão";return}
     $("dObra").close();const capa=S.obras.find(x=>x.id===cur.o)?.capa;if(await run(sb.from("obras").delete().eq("id",cur.o),"Obra excluída.")){apagarCapa(capa);location.hash=""}}
 });
-for(const d of["dFest","dObra"])$(d).addEventListener("close",()=>{for(const b of $(d).querySelectorAll(".danger")){b.dataset.sure="";b.textContent="Excluir"}});
+for(const d of["dFest","dObra","dHist"])$(d).addEventListener("close",()=>{for(const b of $(d).querySelectorAll(".danger")){b.dataset.sure="";b.textContent="Excluir"}});
 
 $("fFest").addEventListener("submit",async e=>{e.preventDefault();const v=read(FF);v.link=https(v.link);
   const novo=!cur.f;const id=cur.f||nid();$("dFest").close();if(novo)filt.p=1;
@@ -536,6 +565,9 @@ $("fObra").addEventListener("submit",async e=>{e.preventDefault();const v=read(O
     if("capa" in v&&antiga!==v.capa)apagarCapa(antiga);
     $("dObra").close();if(novo)location.hash="obra-"+id;
   }finally{b.disabled=false;b.textContent="Salvar"}});
+$("fHist").addEventListener("submit",async e=>{e.preventDefault();const v=read(HF),novo=!cur.h,b=$("fHist").querySelector(".pri");
+  b.disabled=true;
+  try{if(await run(sb.from("historico").upsert({id:cur.h||nid(),obra:cur.ho,...v}),novo?"Participação cadastrada.":"Participação atualizada."))$("dHist").close()}finally{b.disabled=false}});
 $("fSt").addEventListener("submit",async e=>{e.preventDefault();const{o,f}=cur.s;const v={s:$("st_s").value,data:$("st_data").value,premio:$("st_premio").value.trim(),obs:$("st_obs").value.trim()};$("dSt").close();
   const old=rawSt(o,f);if(getSt(o,f).auto&&v.s==="fechado")v.s=old.s; // mantém o status anterior, caso o prazo seja prorrogado
   if(old.s===v.s&&(old.data||"")===v.data&&(old.premio||"")===v.premio&&(old.obs||"")===v.obs)return;
@@ -553,7 +585,7 @@ document.addEventListener("change",e=>{if(e.target.id==="fi"){filt.i=e.target.va
 /* ---------- início ---------- */
 if(sb){
   sb.auth.onAuthStateChange((ev,session)=>{const u=session?.user||null;const mudou=(u&&u.id)!==(S.user&&S.user.id);S.user=u;
-    if(mudou){S.loaded=false;S.loginMsg="";if(u)loadAll();else{S.fest=[];S.fmap={};S.obras=[];S.st={}}render()}});
+    if(mudou){S.loaded=false;S.loginMsg="";if(u)loadAll();else{S.hist=[];S.fest=[];S.fmap={};S.obras=[];S.st={}}render()}});
   sb.auth.getSession().then(({data})=>{S.user=data.session?.user||null;if(S.user)loadAll();render()});
   addEventListener("focus",()=>{if(S.user&&!document.querySelector("dialog[open]"))loadAll()});
   setInterval(()=>{if(S.user&&document.visibilityState==="visible"&&!document.querySelector("dialog[open]"))loadAll();
