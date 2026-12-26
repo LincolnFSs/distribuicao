@@ -110,7 +110,7 @@ tr.hoje button.ghost{color:#fff;border-color:#fff}
 .nav .btn[aria-current]{background:var(--ink);color:var(--bg)}
 .endnav{margin-top:24px}
 .sechead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:12px}.sechead h2{margin:0}
-.hist{margin-bottom:36px}.premios{white-space:pre-line;font-weight:600;color:var(--accInk)}
+.hist{margin-top:36px}.premios{white-space:pre-line;font-weight:600;color:var(--accInk)}
 .meta{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--mute);margin-top:10px}
 .syn{max-width:70ch;margin:16px 0 0}
 .share{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;margin-top:20px;display:grid;gap:8px}
@@ -348,18 +348,26 @@ function alerta(O){
   return L.length?`<div class="alerta" role="alert"><h2>Hoje é o último dia de inscrição</h2><ul>${L.map(({f,o})=>{const u=safeUrl(f.link);return`<li><b>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(f.nome)}</a>`:esc(f.nome)}</b>: falta inscrever ou decidir ${esc(o.map(x=>x.titulo).join(", "))}</li>`}).join("")}</ul></div>`:""}
 
 /* ---------- telas ---------- */
-let filt={q:"",i:"todas",ord:"rec",p:1};
+const novoFilt=()=>({q:"",i:"todas",ord:"rec",p:1});
+let filtHome=novoFilt(),filtObra={},filt=filtHome; // filt aponta para o filtro da tela aberta
+function filtrar(){
+  const ordem=sortFest(S.fest);if(filt.ord==="rec")ordem.sort((a,b)=>String(b.criado).localeCompare(String(a.criado)));
+  return ordem.filter(f=>{
+    const q=filt.q.trim().toLowerCase();if(q&&!(`${f.nome} ${f.local} ${f.plat} ${f.cat}`.toLowerCase().includes(q)))return false;
+    const k=ins(f).k;if(filt.i==="abertas")return aberto(f);if(filt.i==="breve")return k==="breve";if(filt.i==="enc")return k==="enc";return true})}
+function barra(dica){return`<div class="bar"><input id="q" type="search" placeholder="Buscar festival, local, plataforma…" value="${esc(filt.q)}" aria-label="Buscar">
+     <select id="fi" aria-label="Filtrar inscrições">${[["todas","Todas as inscrições"],["abertas","Abertas"],["breve","Abrem em breve"],["enc","Encerradas"]].map(([v,t])=>`<option value="${v}"${filt.i===v?" selected":""}>${t}</option>`).join("")}</select>
+     <select id="fo" aria-label="Ordem da lista">${[["rec","Cadastrados mais recentes"],["prazo","Prazo mais próximo"]].map(([v,t])=>`<option value="${v}"${filt.ord===v?" selected":""}>${t}</option>`).join("")}</select>
+     <span class="dim">${dica}</span></div>`}
+function celFest(f){const u=safeUrl(f.link);return`<td class="fest"><b>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(f.nome)}</a>`:esc(f.nome)}</b><small>${esc([f.local,f.evento].filter(Boolean).join(" · "))}</small> ${tag(f.tipo)}</td>`}
 function viewHome(){
+  filt=filtHome;
   const F=S.fest,O=sortObras(S.obras);
   const open=F.filter(aberto);
   const prox=sortFest(open).slice(0,3);
   let insc=0,sel=0;for(const k in S.st){const s=S.st[k].s;if(s==="inscrito")insc++;if(s==="selecionado"||s==="premiado")sel++}
   const urg=F.filter(f=>["urg","hoje"].includes(ins(f).k)).length;
-  const ordem=sortFest(F);if(filt.ord==="rec")ordem.sort((a,b)=>String(b.criado).localeCompare(String(a.criado)));
-  const rows=ordem.filter(f=>{
-    const q=filt.q.trim().toLowerCase();if(q&&!(`${f.nome} ${f.local} ${f.plat} ${f.cat}`.toLowerCase().includes(q)))return false;
-    const k=ins(f).k;if(filt.i==="abertas")return aberto(f);if(filt.i==="breve")return k==="breve";if(filt.i==="enc")return k==="enc";return true});
-  const pg=pagina(rows);
+  const pg=pagina(filtrar());
   const head=`<section class="band"><div class="wrap">${alerta(O)}
    <div class="top"><div><h1>Distribuição de obras</h1><div class="sub">${F.length} mostras e festivais · ${O.length} obras em circulação</div></div>
    <div class="acts"><button class="pri" data-act="newFest">+ Festival</button><button data-act="newObra">+ Obra</button></div></div>
@@ -376,13 +384,10 @@ function viewHome(){
      <div class="acts"><button class="pri" data-act="newFest">+ Cadastrar festival</button><button data-act="newObra">+ Cadastrar obra</button></div></div></div></section>`;
   return head+`<section class="band" style="padding-top:0"><div class="wrap">
     <h2>Mostras e festivais</h2>
-    <div class="bar"><input id="q" type="search" placeholder="Buscar festival, local, plataforma…" value="${esc(filt.q)}" aria-label="Buscar">
-     <select id="fi" aria-label="Filtrar inscrições">${[["todas","Todas as inscrições"],["abertas","Abertas"],["breve","Abrem em breve"],["enc","Encerradas"]].map(([v,t])=>`<option value="${v}"${filt.i===v?" selected":""}>${t}</option>`).join("")}</select>
-     <select id="fo" aria-label="Ordem da lista">${[["rec","Cadastrados mais recentes"],["prazo","Prazo mais próximo"]].map(([v,t])=>`<option value="${v}"${filt.ord===v?" selected":""}>${t}</option>`).join("")}</select>
-     <span class="dim">Clique no status de uma obra para alterá-lo.</span></div>
+    ${barra("Clique no status de uma obra para alterá-lo.")}
     <div class="tbl scroll"><table id="grid"><thead><tr><th>Festival</th><th>Inscrição</th><th>Prazo</th><th>Resposta</th><th>Valor</th>${O.map(o=>`<th class="obra"><a href="#obra-${esc(o.id)}">${esc(o.titulo)}</a>${o.ano?`<div class="dim">${esc(o.ano)}</div>`:""}</th>`).join("")}<th></th></tr></thead>
-    <tbody>${pg.itens.map(f=>{const i=ins(f);const u=safeUrl(f.link);return`<tr${i.k==="hoje"?' class="hoje"':""}>
-      <td class="fest"><b>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(f.nome)}</a>`:esc(f.nome)}</b><small>${esc([f.local,f.evento].filter(Boolean).join(" · "))}</small> ${tag(f.tipo)}</td>
+    <tbody>${pg.itens.map(f=>{const i=ins(f);return`<tr${i.k==="hoje"?' class="hoje"':""}>
+      ${celFest(f)}
       <td><span class="ins ${i.k}">${esc(i.t)}</span>${f.plat?`<div class="dim">${esc(f.plat)}</div>`:""}</td>
       <td class="num">${esc(fmt(f.prazo))||'<span class="dim">—</span>'}</td>
       <td class="num">${esc(fmt(f.resposta))||'<span class="dim">—</span>'}</td>
@@ -409,7 +414,8 @@ function histObra(o){
 function viewObra(id){
   const o=S.obras.find(x=>x.id===id);
   if(!o)return`<section class="band"><div class="wrap"><a class="back btn" href="#">← Voltar para a página inicial</a><h1>Obra não encontrada</h1><p class="dim">${S.loaded?"Ela pode ter sido excluída.":"Carregando…"}</p></div></section>`;
-  const F=sortFest(S.fest);const c=count(o.id);
+  if(filtObra.id!==id)filtObra={id,...novoFilt()};
+  filt=filtObra;const pg=pagina(filtrar());const c=count(o.id);
   return`<section class="band"><div class="wrap">
    <a class="back btn" href="#">← Voltar para a página inicial</a>
    ${safeUrl(o.capa)?`<img class="capa" style="margin-bottom:20px" src="${esc(o.capa)}" alt="Capa de ${esc(o.titulo)}">`:""}
@@ -420,9 +426,11 @@ function viewObra(id){
    <div class="share"><b>Página para o cliente</b><span class="dim">Uma versão somente leitura desta obra, com valor da inscrição e data de resposta, sem notas nem observações internas. Envie como link que se atualiza sozinho ou como página independente.</span>
    <div class="acts"><button class="pri" data-share="${esc(o.id)}">Compartilhar com o cliente</button><a class="btn" href="#cliente-${esc(o.token)}">Ver página do cliente</a></div></div>
   </div></section>
-  <section class="band" style="padding-top:0"><div class="wrap">${histObra(o)}<h2>Festivais</h2>
+  <section class="band" style="padding-top:0"><div class="wrap"><h2>Mostras e festivais</h2>
+   ${barra("Clique no status para alterá-lo.")}
    <div class="tbl scroll"><table class="stack"><thead><tr><th>Festival</th><th>Inscrição</th><th>Prazo</th><th>Resposta</th><th>Valor</th><th>Status</th><th>Data</th><th>Seção / prêmio</th><th>Observação</th></tr></thead>
-   <tbody>${F.map(f=>{const st=getSt(o.id,f.id);const i=ins(f);return`<tr${i.k==="hoje"?' class="hoje"':""}><td class="fest"><b>${esc(f.nome)}</b><small>${esc(f.local)}</small> ${tag(f.tipo)}</td><td><span class="ins ${i.k}">${esc(i.t)}</span></td><td class="num">${esc(fmt(f.prazo))}</td><td class="num">${esc(fmt(f.resposta))}</td><td class="num">${esc(f.valor)}</td><td>${chip(o.id,f.id)}</td><td class="num">${esc(fmt(st.data))}</td><td>${esc(st.premio)}</td><td class="dim">${esc(st.obs)}</td></tr>`}).join("")||`<tr><td colspan="9" class="dim">Nenhum festival cadastrado.</td></tr>`}</tbody></table></div>
+   <tbody>${pg.itens.map(f=>{const st=getSt(o.id,f.id);const i=ins(f);return`<tr${i.k==="hoje"?' class="hoje"':""}>${celFest(f)}<td><span class="ins ${i.k}">${esc(i.t)}</span>${f.plat?`<div class="dim">${esc(f.plat)}</div>`:""}</td><td class="num">${esc(fmt(f.prazo))}</td><td class="num">${esc(fmt(f.resposta))}</td><td class="num">${esc(f.valor)}</td><td>${chip(o.id,f.id)}</td><td class="num">${esc(fmt(st.data))}</td><td>${esc(st.premio)}</td><td class="dim">${esc(st.obs)}</td></tr>`}).join("")||`<tr><td colspan="9" class="dim">${S.fest.length?"Nenhum festival neste filtro.":"Nenhum festival cadastrado."}</td></tr>`}</tbody></table></div>${pg.html}
+   ${histObra(o)}
    <div class="endnav"><a class="btn" href="#">← Voltar para a página inicial</a></div>
   </div></section>`;
 }
