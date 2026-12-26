@@ -56,6 +56,29 @@ td.num{white-space:nowrap}
 .ins{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
 .ins.aberta{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .ins.urg{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ins.hoje{background:#fff;color:#a3240d;border-color:#fff;font-size:14px;font-weight:700;animation:pulsa 1.1s ease-in-out infinite alternate}
+@keyframes pulsa{to{transform:scale(1.07)}}
+tr.hoje td{background:#b32a12;color:#fff;border-bottom-color:#8c1f0c}
+tr.hoje td.fest b{font-size:18px}
+tr.hoje .dim,tr.hoje td.fest small{color:#fff}
+tr.hoje .tag{border-color:#fff;color:#fff}
+tr.hoje .chip{background:var(--panel);color:var(--ink);border-color:#fff}
+tr.hoje .chip.s-inscrito{background:#111;color:#fff}
+tr.hoje .chip.s-inscrever{background:#ffd84a;color:#111}
+tr.hoje button.ghost{color:#fff;border-color:#fff}
+.alerta{background:#b32a12;color:#fff;border-radius:8px;padding:18px 20px;margin-bottom:24px;display:grid;gap:10px}
+.alerta h2{font-size:clamp(24px,4vw,34px);line-height:1.1;margin:0}
+.alerta ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.alerta li{border-top:1px solid rgb(255 255 255/.4);padding-top:8px}
+.tag{display:inline-block;font-size:13px;line-height:1.5;padding:0 8px;border:1px solid var(--line);border-radius:4px;white-space:nowrap}
+.pag{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-top:12px}
+.pag button{min-width:44px;justify-content:center;padding:0 12px}
+.pag button[aria-current]{background:var(--ink);color:var(--bg)}
+.pag button:disabled{cursor:default;opacity:.4}
+.card .cp{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:5px;background:var(--soft)}
+.capa{display:block;max-width:100%;max-height:340px;border-radius:8px}
+.comcapa{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end}.comcapa>div{flex:1 1 300px}
+.capaform{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.capaform img{max-width:140px;max-height:110px;border-radius:6px}.capaform label{flex:1 1 220px}
 .ins.breve{border-style:dashed}
 .ins.enc{color:var(--mute)}
 .chip{display:inline-flex;align-items:center;min-height:36px;padding:0 10px;font-size:13px;font-weight:600;border-radius:999px;border:1px solid var(--line);background:transparent;white-space:nowrap}
@@ -117,9 +140,12 @@ dialog h2{margin:0}
 .row{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
 .row.win{border-color:var(--acc);border-width:2px}
 .row b{font-weight:600}
+.row .mais{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:14px;margin-top:6px}
+.cli h2:not(:first-child){margin-top:32px}
+.cli .hero .btn{background:transparent;color:inherit;border-color:currentColor;margin-top:18px}
 .foot{color:var(--mute);font-size:13px;margin-top:24px}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:calc(8em + 12px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
-@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}.ins.hoje{animation:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -142,6 +168,10 @@ dialog h2{margin:0}
     <label>Abertura das inscrições<input id="fe_abre" type="date"></label>
     <label>Prazo final<input id="fe_prazo" type="date"></label>
   </div>
+  <div class="g2">
+    <label>Data de resposta da mostra<input id="fe_resposta" type="date"></label>
+    <label>Nacional ou internacional<select id="fe_tipo"><option value="">Não informado</option><option value="nacional">Nacional</option><option value="internacional">Internacional</option></select></label>
+  </div>
   <label>Categorias aceitas<input id="fe_cat" placeholder="Curta, longa, documentário…"></label>
   <label>Link do edital ou inscrição<input id="fe_link" type="url" placeholder="https://"></label>
   <label>Notas<textarea id="fe_notas"></textarea></label>
@@ -151,6 +181,10 @@ dialog h2{margin:0}
 <dialog id="dObra"><form id="fObra">
   <h2 id="fObraT">Obra</h2>
   <label>Título<input id="ob_titulo" required></label>
+  <div class="capaform"><img id="ob_prev" alt="Capa atual" hidden>
+    <label>Imagem de capa (JPG, PNG ou WebP)<input id="ob_capa" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <button type="button" id="ob_semcapa" hidden>Remover capa</button></div>
+  <label>Página no TMDB<input id="ob_tmdb" inputmode="url" placeholder="https://www.themoviedb.org/movie/…"></label>
   <div class="g2">
     <label>Direção<input id="ob_dir"></label>
     <label>Cliente / produtora<input id="ob_cli"></label>
@@ -159,6 +193,7 @@ dialog h2{margin:0}
     <label>Ano<input id="ob_ano" inputmode="numeric"></label>
     <label>Duração<input id="ob_dur" placeholder="ex.: 15 min"></label>
   </div>
+  <p class="dim" style="margin:0">O ano define a ordem das colunas. Obras com mais de 3 anos entram como Não aplicável em cada mostra nova.</p>
   <div class="g2">
     <label>Formato<select id="ob_fmt"><option>Curta-metragem</option><option>Média-metragem</option><option>Longa-metragem</option><option>Série</option><option>Videoclipe</option><option>Outro</option></select></label>
     <label>Gênero<input id="ob_gen" placeholder="Ficção, documentário, animação…"></label>
@@ -171,6 +206,7 @@ dialog h2{margin:0}
 <dialog id="dSt"><form id="fSt">
   <h2 id="fStT">Status</h2>
   <p class="dim" id="fStSub" style="margin:0"></p>
+  <p class="note" id="fStAuto" style="margin:0" hidden></p>
   <label>Status<select id="st_s"></select></label>
   <div class="g2">
     <label>Data da inscrição ou resultado<input id="st_data" type="date"></label>
@@ -185,7 +221,7 @@ dialog h2{margin:0}
   <p class="dim" id="shObra" style="margin:0"></p>
   <section class="opt">
     <h3>Opção 1: link que se atualiza sozinho</h3>
-    <p>Quem recebe este link vê só o relatório desta obra, sem login, e acompanha cada mudança de status. Valores, notas e as outras obras ficam de fora.</p>
+    <p>Quem recebe este link vê só o relatório desta obra, sem login, e acompanha cada mudança de status, com o valor da inscrição e a data de resposta. Notas, observações internas e as outras obras ficam de fora.</p>
     <div class="linkrow"><input id="sh_link" readonly aria-label="Link da página do cliente"><button type="button" id="sh_copy">Copiar link</button></div>
     <p class="dim">Enviou para a pessoa errada ou quer cortar o acesso? Gere um link novo: o anterior para de funcionar.</p>
     <div class="acts"><a class="btn" id="sh_open" href="#">Ver página do cliente</a><button type="button" class="danger" id="sh_new">Gerar link novo</button></div>
@@ -206,9 +242,12 @@ dialog h2{margin:0}
 {
 const ST=[["","Não inscrito"],["inscrever","Inscrever"],["avaliar","Avaliar"],["inscrito","Inscrito"],["selecionado","Selecionado"],["premiado","Premiado"],["nao","Não selecionado"],["fechado","Fechado"],["naoaplica","Não aplicável"],["inelegivel","Inelegível"]];
 const SL=Object.fromEntries(ST);
-const CLI_LBL={inscrito:"Aguardando resultado",selecionado:"Selecionado",premiado:"Premiado",nao:"Não selecionado"};
+const CLI_LBL={inscrever:"A inscrever",avaliar:"Em avaliação",inscrito:"Aguardando resultado",selecionado:"Selecionado",premiado:"Premiado",nao:"Não selecionado"};
 const COL={inscrito:"var(--ink)",selecionado:"var(--accInk)",premiado:"var(--acc)",nao:"var(--line)"};
-const S={fest:[],obras:[],st:{},user:null,loaded:false,cli:null,cliTok:null};
+const TIPO={nacional:"Nacional",internacional:"Internacional"};
+const PEND=["","inscrever","avaliar"]; // ainda sem inscrição: viram Fechado quando o prazo passa
+const POR_PAG=10;
+const S={fmap:{},fest:[],obras:[],st:{},user:null,loaded:false,cli:null,cliTok:null};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pd=s=>{if(!s||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
@@ -217,8 +256,17 @@ const fmt=s=>{const d=pd(s);return d?d.toLocaleDateString("pt-BR",{day:"2-digit"
 const days=s=>{const d=pd(s);return d?Math.round((d-today())/864e5):null};
 const nid=()=>Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
 const sid=(o,f)=>o+"__"+f;
-const getSt=(o,f)=>S.st[sid(o,f)]||{s:""};
+const rawSt=(o,f)=>S.st[sid(o,f)]||{s:""};
+const venceu=f=>{const d=days(f&&f.prazo);return d!==null&&d<0};
+/* status que vale hoje: calculado pela data, então volta sozinho se a mostra prorrogar o prazo */
+const getSt=(o,f)=>{const r=rawSt(o,f);return PEND.includes(r.s)&&venceu(S.fmap[f])?{...r,s:"fechado",auto:true}:r};
 const safeUrl=u=>/^https:\/\//i.test(u||"")?u:"";
+const https=u=>!u||safeUrl(u)?u:"https://"+u.replace(/^\w+:\/\//,"");
+const aberto=f=>["aberta","urg","hoje"].includes(ins(f).k);
+const anoObra=o=>Number((String(o.ano).match(/(19|20)\d\d/)||[])[0])||Number(String(o.criado||"").slice(0,4))||0;
+/* mais novas primeiro: as mais antigas ficam à direita */
+const sortObras=a=>[...a].sort((x,y)=>anoObra(y)-anoObra(x)||String(y.criado||"").localeCompare(String(x.criado||""))||String(x.titulo).localeCompare(y.titulo));
+const tag=t=>TIPO[t]?`<span class="tag">${TIPO[t]}</span>`:"";
 const clean=r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v==null?"":v]));
 const nul=v=>v===""?null:v;
 const baseUrl=()=>location.href.split("#")[0];
@@ -233,15 +281,28 @@ async function loadAll(){
   const [f,o,s]=await Promise.all([sb.from("festivais").select("*"),sb.from("obras").select("*"),sb.from("status").select("*")]);
   const e=f.error||o.error||s.error;
   if(e){toast("Não foi possível carregar os dados: "+e.message);return}
-  S.fest=f.data.map(clean);S.obras=o.data.map(clean);
+  S.fest=f.data.map(clean);S.obras=o.data.map(clean);S.fmap=Object.fromEntries(S.fest.map(x=>[x.id,x]));
   const m={};for(const r of s.data)m[sid(r.obra,r.fest)]=clean(r);S.st=m;S.loaded=true;render();
 }
+const erroMsg=e=>/schema cache|bucket not found/i.test(e.message)?"o banco ainda não foi atualizado. Rode o arquivo 3-atualizacao.sql no Supabase.":e.message;
 async function run(q,ok){
   if(!sb)return false;
   const {error}=await q;
-  if(error){toast("Não foi possível salvar: "+error.message);return false}
+  if(error){toast("Não foi possível salvar: "+erroMsg(error));return false}
   if(ok)toast(ok);await loadAll();return true;
 }
+/* capa: reduz a imagem no navegador e guarda no Supabase Storage */
+async function enviarCapa(id,file){
+  let blob;
+  try{const b=await createImageBitmap(file);const k=Math.min(1,1400/Math.max(b.width,b.height));
+    const c=document.createElement("canvas");c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);
+    const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);
+    blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.85));if(!blob)throw 0}
+  catch{throw new Error("não consegui ler a imagem. Use JPG, PNG ou WebP.")}
+  const path=id+"/"+Date.now()+".jpg";const pasta=sb.storage.from("capas");
+  const {error}=await pasta.upload(path,blob,{contentType:"image/jpeg"});if(error)throw error;
+  return pasta.getPublicUrl(path).data.publicUrl}
+function apagarCapa(url){const p=String(url||"").split("/capas/")[1];if(p)sb.storage.from("capas").remove([decodeURIComponent(p)]).catch(()=>{})}
 async function loadCli(tok){
   S.cliTok=tok;S.cli=undefined;render();
   if(!sb){S.cli=null;render();return}
@@ -255,27 +316,36 @@ function ins(f){
   if(dd===null)return{k:"",t:"Sem prazo",o:3};
   if(dd<0)return{k:"enc",t:"Encerrada",o:4};
   if(ab!==null&&ab>0)return{k:"breve",t:"Abre em "+fmt(f.abre),o:2};
-  return{k:dd<=7?"urg":"aberta",t:dd===0?"Último dia":"Aberta · "+dd+(dd===1?" dia":" dias"),o:dd<=7?0:1};
+  return{k:dd===0?"hoje":dd<=7?"urg":"aberta",t:dd===0?"Último dia":"Aberta · "+dd+(dd===1?" dia":" dias"),o:dd<=7?0:1};
 }
 function sortFest(a){return[...a].sort((x,y)=>{const ix=ins(x),iy=ins(y);if(ix.o!==iy.o)return ix.o-iy.o;const dx=pd(x.prazo),dy=pd(y.prazo);if(ix.o===4)return(dy||0)-(dx||0);return(dx||9e15)-(dy||9e15)||String(x.nome).localeCompare(y.nome)})}
 function count(oid){const c={};for(const f of S.fest){const s=getSt(oid,f.id).s;c[s]=(c[s]||0)+1}return c}
 function chip(o,f){const st=getSt(o,f);const t=SL[st.s]||"Não inscrito";const lbl=st.s?t:"—";
   return`<button class="chip s-${esc(st.s)}" data-st="${esc(o)}|${esc(f)}" aria-label="${esc(t)}: alterar status">${esc(lbl)}</button>`}
 function steps(c,total){return`<div class="steps">${["premiado","selecionado","inscrito","nao"].map(k=>c[k]?`<i style="width:${c[k]/total*100}%;background:${COL[k]}"></i>`:"").join("")}</div>`}
-function cliList(o){return sortFest(S.fest).map(f=>({f,st:getSt(o.id,f.id)})).filter(x=>x.st.s in CLI_LBL).map(({f,st})=>({nome:f.nome,local:f.local,evento:f.evento,s:st.s,premio:st.premio}))}
+function cliList(o){return sortFest(S.fest).map(f=>({f,st:getSt(o.id,f.id)})).filter(x=>x.st.s in CLI_LBL).map(({f,st})=>({nome:f.nome,local:f.local,evento:f.evento,tipo:f.tipo,valor:f.valor,resposta:f.resposta,s:st.s,premio:st.premio}))}
+function pagina(rows){
+  const tot=Math.max(1,Math.ceil(rows.length/POR_PAG));filt.p=Math.min(Math.max(1,filt.p),tot);const i=(filt.p-1)*POR_PAG;
+  return{itens:rows.slice(i,i+POR_PAG),html:rows.length>POR_PAG?`<nav class="pag" aria-label="Páginas de festivais"><span class="dim">Mostrando ${i+1} a ${Math.min(i+POR_PAG,rows.length)} de ${rows.length}</span><div class="acts">
+    <button data-pg="${filt.p-1}"${filt.p===1?" disabled":""}>Anterior</button>${Array.from({length:tot},(_,k)=>`<button data-pg="${k+1}" aria-label="Página ${k+1}"${k+1===filt.p?' aria-current="page"':""}>${k+1}</button>`).join("")}<button data-pg="${filt.p+1}"${filt.p===tot?" disabled":""}>Próxima</button></div></nav>`:""}}
+function alerta(O){
+  const L=S.fest.filter(f=>ins(f).k==="hoje").map(f=>({f,o:O.filter(o=>PEND.includes(getSt(o.id,f.id).s))})).filter(x=>x.o.length);
+  return L.length?`<div class="alerta" role="alert"><h2>Hoje é o último dia de inscrição</h2><ul>${L.map(({f,o})=>{const u=safeUrl(f.link);return`<li><b>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(f.nome)}</a>`:esc(f.nome)}</b>: falta inscrever ou decidir ${esc(o.map(x=>x.titulo).join(", "))}</li>`}).join("")}</ul></div>`:""}
 
 /* ---------- telas ---------- */
-let filt={q:"",i:"todas"};
+let filt={q:"",i:"todas",ord:"rec",p:1};
 function viewHome(){
-  const F=S.fest,O=[...S.obras].sort((a,b)=>String(a.titulo).localeCompare(b.titulo));
-  const open=F.filter(f=>{const k=ins(f).k;return k==="aberta"||k==="urg"});
+  const F=S.fest,O=sortObras(S.obras);
+  const open=F.filter(aberto);
   const prox=sortFest(open).slice(0,3);
   let insc=0,sel=0;for(const k in S.st){const s=S.st[k].s;if(s==="inscrito")insc++;if(s==="selecionado"||s==="premiado")sel++}
-  const urg=F.filter(f=>ins(f).k==="urg").length;
-  const rows=sortFest(F).filter(f=>{
+  const urg=F.filter(f=>["urg","hoje"].includes(ins(f).k)).length;
+  const ordem=sortFest(F);if(filt.ord==="rec")ordem.sort((a,b)=>String(b.criado).localeCompare(String(a.criado)));
+  const rows=ordem.filter(f=>{
     const q=filt.q.trim().toLowerCase();if(q&&!(`${f.nome} ${f.local} ${f.plat} ${f.cat}`.toLowerCase().includes(q)))return false;
-    const k=ins(f).k;if(filt.i==="abertas")return k==="aberta"||k==="urg";if(filt.i==="breve")return k==="breve";if(filt.i==="enc")return k==="enc";return true});
-  const head=`<section class="band"><div class="wrap">
+    const k=ins(f).k;if(filt.i==="abertas")return aberto(f);if(filt.i==="breve")return k==="breve";if(filt.i==="enc")return k==="enc";return true});
+  const pg=pagina(rows);
+  const head=`<section class="band"><div class="wrap">${alerta(O)}
    <div class="top"><div><h1>Distribuição de obras</h1><div class="sub">${F.length} mostras e festivais · ${O.length} obras em circulação</div></div>
    <div class="acts"><button class="pri" data-act="newFest">+ Festival</button><button data-act="newObra">+ Obra</button></div></div>
    <div class="kpis">
@@ -293,18 +363,20 @@ function viewHome(){
     <h2>Mostras e festivais</h2>
     <div class="bar"><input id="q" type="search" placeholder="Buscar festival, local, plataforma…" value="${esc(filt.q)}" aria-label="Buscar">
      <select id="fi" aria-label="Filtrar inscrições">${[["todas","Todas as inscrições"],["abertas","Abertas"],["breve","Abrem em breve"],["enc","Encerradas"]].map(([v,t])=>`<option value="${v}"${filt.i===v?" selected":""}>${t}</option>`).join("")}</select>
+     <select id="fo" aria-label="Ordem da lista">${[["rec","Cadastrados mais recentes"],["prazo","Prazo mais próximo"]].map(([v,t])=>`<option value="${v}"${filt.ord===v?" selected":""}>${t}</option>`).join("")}</select>
      <span class="dim">Clique no status de uma obra para alterá-lo.</span></div>
-    <div class="tbl scroll"><table id="grid"><thead><tr><th>Festival</th><th>Inscrição</th><th>Prazo</th><th>Valor</th>${O.map(o=>`<th class="obra"><a href="#obra-${esc(o.id)}">${esc(o.titulo)}</a></th>`).join("")}<th></th></tr></thead>
-    <tbody>${rows.map(f=>{const i=ins(f);const u=safeUrl(f.link);return`<tr>
-      <td class="fest"><b>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(f.nome)}</a>`:esc(f.nome)}</b><small>${esc([f.local,f.evento].filter(Boolean).join(" · "))}</small></td>
+    <div class="tbl scroll"><table id="grid"><thead><tr><th>Festival</th><th>Inscrição</th><th>Prazo</th><th>Resposta</th><th>Valor</th>${O.map(o=>`<th class="obra"><a href="#obra-${esc(o.id)}">${esc(o.titulo)}</a>${o.ano?`<div class="dim">${esc(o.ano)}</div>`:""}</th>`).join("")}<th></th></tr></thead>
+    <tbody>${pg.itens.map(f=>{const i=ins(f);const u=safeUrl(f.link);return`<tr${i.k==="hoje"?' class="hoje"':""}>
+      <td class="fest"><b>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(f.nome)}</a>`:esc(f.nome)}</b><small>${esc([f.local,f.evento].filter(Boolean).join(" · "))}</small> ${tag(f.tipo)}</td>
       <td><span class="ins ${i.k}">${esc(i.t)}</span>${f.plat?`<div class="dim">${esc(f.plat)}</div>`:""}</td>
       <td class="num">${esc(fmt(f.prazo))||'<span class="dim">—</span>'}</td>
+      <td class="num">${esc(fmt(f.resposta))||'<span class="dim">—</span>'}</td>
       <td class="num">${esc(f.valor)||'<span class="dim">—</span>'}</td>
       ${O.map(o=>`<td>${chip(o.id,f.id)}</td>`).join("")}
-      <td><button class="ghost" data-ef="${esc(f.id)}" aria-label="Editar ${esc(f.nome)}">Editar</button></td></tr>`}).join("")||`<tr><td colspan="${5+O.length}" class="dim">Nenhum festival neste filtro.</td></tr>`}</tbody></table></div>
+      <td><button class="ghost" data-ef="${esc(f.id)}" aria-label="Editar ${esc(f.nome)}">Editar</button></td></tr>`}).join("")||`<tr><td colspan="${6+O.length}" class="dim">Nenhum festival neste filtro.</td></tr>`}</tbody></table></div>${pg.html}
     </div></section>
     <section class="band" style="padding-top:0"><div class="wrap"><h2>Obras</h2>
-    ${O.length?`<div class="cards">${O.map(o=>{const c=count(o.id);const tot=F.length||1;return`<a class="card" href="#obra-${esc(o.id)}"><h3>${esc(o.titulo)}</h3>
+    ${O.length?`<div class="cards">${O.map(o=>{const c=count(o.id);const tot=F.length||1;return`<a class="card" href="#obra-${esc(o.id)}">${safeUrl(o.capa)?`<img class="cp" src="${esc(o.capa)}" alt="" loading="lazy">`:""}<h3>${esc(o.titulo)}</h3>
       <div class="dim">${esc([o.dir,o.ano,o.fmt].filter(Boolean).join(" · "))}</div>${steps(c,tot)}
       <div class="legend"><span>${c.inscrito||0} inscrito</span><span>${c.selecionado||0} selecionado</span><span>${c.premiado||0} premiado</span><span>${c.nao||0} não sel.</span></div></a>`}).join("")}</div>`
       :`<div class="empty"><p>Nenhuma obra cadastrada ainda.</p><button data-act="newObra">+ Cadastrar obra</button></div>`}
@@ -317,35 +389,42 @@ function viewObra(id){
   const F=sortFest(S.fest);const c=count(o.id);
   return`<section class="band"><div class="wrap">
    <a class="back btn" href="#">← Voltar para a página inicial</a>
+   ${safeUrl(o.capa)?`<img class="capa" style="margin-bottom:20px" src="${esc(o.capa)}" alt="Capa de ${esc(o.titulo)}">`:""}
    <div class="top"><div><h1>${esc(o.titulo)}</h1><div class="meta">${[o.dir&&"Direção: "+o.dir,o.cli&&"Cliente: "+o.cli,o.ano,o.dur,o.fmt,o.gen].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join("")}</div></div>
-   <div class="acts"><button data-eo="${esc(o.id)}">Editar obra</button><button class="pri" data-share="${esc(o.id)}">Compartilhar com o cliente</button></div></div>
+   <div class="acts">${safeUrl(o.tmdb)?`<a class="btn" href="${esc(o.tmdb)}" target="_blank" rel="noopener">Ver no TMDB</a>`:""}<button data-eo="${esc(o.id)}">Editar obra</button><button class="pri" data-share="${esc(o.id)}">Compartilhar com o cliente</button></div></div>
    ${o.sin?`<p class="syn">${esc(o.sin)}</p>`:""}${o.notas?`<p class="syn dim">Notas internas: ${esc(o.notas)}</p>`:""}
    <div class="kpis">${[["inscrito","aguardando resultado"],["selecionado","seleções"],["premiado","prêmios"],["nao","não selecionado"]].map(([k,t])=>`<div class="kpi${k==="premiado"||k==="selecionado"?" hot":""}"><b>${c[k]||0}</b><span>${t}</span></div>`).join("")}</div>
-   <div class="share"><b>Página para o cliente</b><span class="dim">Uma versão somente leitura desta obra, sem valores nem observações internas. Envie como link que se atualiza sozinho ou como página independente.</span>
+   <div class="share"><b>Página para o cliente</b><span class="dim">Uma versão somente leitura desta obra, com valor da inscrição e data de resposta, sem notas nem observações internas. Envie como link que se atualiza sozinho ou como página independente.</span>
    <div class="acts"><button class="pri" data-share="${esc(o.id)}">Compartilhar com o cliente</button><a class="btn" href="#cliente-${esc(o.token)}">Ver página do cliente</a></div></div>
   </div></section>
   <section class="band" style="padding-top:0"><div class="wrap"><h2>Festivais</h2>
-   <div class="tbl scroll"><table class="stack"><thead><tr><th>Festival</th><th>Inscrição</th><th>Prazo</th><th>Valor</th><th>Status</th><th>Data</th><th>Seção / prêmio</th><th>Observação</th></tr></thead>
-   <tbody>${F.map(f=>{const st=getSt(o.id,f.id);const i=ins(f);return`<tr><td class="fest"><b>${esc(f.nome)}</b><small>${esc(f.local)}</small></td><td><span class="ins ${i.k}">${esc(i.t)}</span></td><td class="num">${esc(fmt(f.prazo))}</td><td class="num">${esc(f.valor)}</td><td>${chip(o.id,f.id)}</td><td class="num">${esc(fmt(st.data))}</td><td>${esc(st.premio)}</td><td class="dim">${esc(st.obs)}</td></tr>`}).join("")||`<tr><td colspan="8" class="dim">Nenhum festival cadastrado.</td></tr>`}</tbody></table></div>
+   <div class="tbl scroll"><table class="stack"><thead><tr><th>Festival</th><th>Inscrição</th><th>Prazo</th><th>Resposta</th><th>Valor</th><th>Status</th><th>Data</th><th>Seção / prêmio</th><th>Observação</th></tr></thead>
+   <tbody>${F.map(f=>{const st=getSt(o.id,f.id);const i=ins(f);return`<tr${i.k==="hoje"?' class="hoje"':""}><td class="fest"><b>${esc(f.nome)}</b><small>${esc(f.local)}</small> ${tag(f.tipo)}</td><td><span class="ins ${i.k}">${esc(i.t)}</span></td><td class="num">${esc(fmt(f.prazo))}</td><td class="num">${esc(fmt(f.resposta))}</td><td class="num">${esc(f.valor)}</td><td>${chip(o.id,f.id)}</td><td class="num">${esc(fmt(st.data))}</td><td>${esc(st.premio)}</td><td class="dim">${esc(st.obs)}</td></tr>`}).join("")||`<tr><td colspan="9" class="dim">Nenhum festival cadastrado.</td></tr>`}</tbody></table></div>
    <div class="endnav"><a class="btn" href="#">← Voltar para a página inicial</a></div>
   </div></section>`;
 }
 
-/* relatório do cliente: o = dados públicos da obra, list = [{nome,local,evento,s,premio}] */
+/* relatório do cliente: o = dados públicos da obra, list = [{nome,local,evento,tipo,valor,resposta,s,premio}] */
+function linhaCli(x){
+  const mais=[tag(x.tipo),x.resposta&&`<span>Resposta da seleção: ${esc(fmt(x.resposta))}</span>`,x.valor&&`<span>Valor da inscrição: ${esc(x.valor)}</span>`].filter(Boolean).join("");
+  return`<div class="row${x.s==="premiado"||x.s==="selecionado"?" win":""}"><div><b>${esc(x.nome)}</b><div class="dim">${esc([x.local,x.evento,x.premio].filter(Boolean).join(" · "))}</div>${mais?`<div class="mais">${mais}</div>`:""}</div><span class="chip s-${esc(x.s)}">${esc(CLI_LBL[x.s])}</span></div>`}
 function viewCli(o,list){
-  const ord={premiado:0,selecionado:1,inscrito:2,nao:3};
+  const ord={premiado:0,selecionado:1,inscrito:2,nao:3,inscrever:4,avaliar:5};
   list=list.filter(x=>x.s in ord).sort((a,b)=>ord[a.s]-ord[b.s]);
   const n=k=>list.filter(x=>x.s===k).length;
+  const fila=list.filter(x=>PEND.includes(x.s)),feitas=list.filter(x=>!PEND.includes(x.s));
   return`<div class="cli"><section class="band hero"><div class="wrap">
    <div class="lbl">Relatório de distribuição em festivais</div>
-   <h1>${esc(o.titulo)}</h1>
+   <div class="comcapa">${safeUrl(o.capa)||/^data:image\/jpeg/.test(o.capa||"")?`<img class="capa" src="${esc(o.capa)}" alt="Capa de ${esc(o.titulo)}">`:""}<div><h1>${esc(o.titulo)}</h1>
    <div class="meta">${[o.dir&&"Direção: "+o.dir,o.ano,o.dur,o.fmt,o.gen].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join("")}</div>
-   <div class="big"><div><b>${list.length}</b>festivais inscritos</div><div class="acc"><b>${n("selecionado")+n("premiado")}</b>seleções</div><div class="acc"><b>${n("premiado")}</b>prêmios</div><div><b>${n("inscrito")}</b>aguardando resultado</div></div>
+   ${safeUrl(o.tmdb)?`<a class="btn" href="${esc(o.tmdb)}" target="_blank" rel="noopener">Ver no TMDB</a>`:""}</div></div>
+   <div class="big"><div><b>${feitas.length}</b>festivais inscritos</div><div class="acc"><b>${n("selecionado")+n("premiado")}</b>seleções</div><div class="acc"><b>${n("premiado")}</b>prêmios</div><div><b>${n("inscrito")}</b>aguardando resultado</div>${fila.length?`<div><b>${fila.length}</b>próximas inscrições</div>`:""}</div>
   </div></section>
   <section class="band"><div class="wrap">
    ${o.sin?`<p class="syn" style="margin:0 0 24px">${esc(o.sin)}</p>`:""}
    <h2>Percurso em festivais</h2>
-   <div class="res">${list.map(x=>`<div class="row${x.s==="premiado"||x.s==="selecionado"?" win":""}"><div><b>${esc(x.nome)}</b><div class="dim">${esc([x.local,x.evento,x.premio].filter(Boolean).join(" · "))}</div></div><span class="chip s-${esc(x.s)}">${esc(CLI_LBL[x.s])}</span></div>`).join("")||`<div class="empty"><p>As inscrições desta obra ainda não começaram. Esta página se atualiza conforme o andamento.</p></div>`}</div>
+   <div class="res">${feitas.map(linhaCli).join("")||`<div class="empty"><p>As inscrições desta obra ainda não começaram. Esta página se atualiza conforme o andamento.</p></div>`}</div>
+   ${fila.length?`<h2>Próximas inscrições</h2><div class="res">${fila.map(linhaCli).join("")}</div>`:""}
    <p class="foot">Atualizado em ${esc(today().toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"}))}.</p>
   </div></section></div>`;
 }
@@ -388,20 +467,25 @@ addEventListener("hashchange",()=>{route();scrollTo(0,0)});
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),3200)}
 
 /* ---------- arquivos para o cliente ---------- */
-function standalone(o){const css=document.querySelector("head style").textContent;
+async function standalone(o){
+  /* a capa vai dentro do arquivo, para continuar aparecendo mesmo que seja trocada depois */
+  if(safeUrl(o.capa))try{const r=await fetch(o.capa);if(!r.ok)throw 0;const b=await r.blob();o={...o,capa:await new Promise((k,e)=>{const l=new FileReader();l.onload=()=>k(l.result);l.onerror=e;l.readAsDataURL(b)})}}catch{}
+  const css=document.querySelector("head style").textContent;
   return`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(o.titulo)}: relatório de distribuição</title><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet"><style>${css}</style></head><body>${viewCli(o,cliList(o))}</body></html>`}
-function resumo(o){const g={premiado:[],selecionado:[],inscrito:[],nao:[]};
-  for(const x of cliList(o))g[x.s].push("• "+x.nome+(x.premio?" ("+x.premio+")":""));
-  const parts=[["premiado","Premiado"],["selecionado","Selecionado"],["inscrito","Aguardando resultado"],["nao","Não selecionado"]].filter(([k])=>g[k].length).map(([k,t])=>t+":\n"+g[k].join("\n"));
+function resumo(o){const g={premiado:[],selecionado:[],inscrito:[],nao:[],inscrever:[],avaliar:[]};
+  for(const x of cliList(o))g[x.s].push("• "+[x.nome+(x.premio?" ("+x.premio+")":""),TIPO[x.tipo],x.resposta&&"resposta em "+fmt(x.resposta),x.valor&&"inscrição: "+x.valor].filter(Boolean).join(", "));
+  const parts=[["premiado","Premiado"],["selecionado","Selecionado"],["inscrito","Aguardando resultado"],["nao","Não selecionado"],["inscrever","A inscrever"],["avaliar","Em avaliação"]].filter(([k])=>g[k].length).map(([k,t])=>t+":\n"+g[k].join("\n"));
   return`${o.titulo}: percurso em festivais\nAtualizado em ${today().toLocaleDateString("pt-BR")}\n\n`+(parts.join("\n\n")||"As inscrições ainda não começaram.")}
 function baixar(nome,texto){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([texto],{type:"text/html;charset=utf-8"}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 async function copiar(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch{toast("Não foi possível copiar automaticamente.")}}
 
 /* ---------- diálogos ---------- */
-const FF={nome:"fe_nome",local:"fe_local",evento:"fe_evento",plat:"fe_plat",valor:"fe_valor",abre:"fe_abre",prazo:"fe_prazo",cat:"fe_cat",link:"fe_link",notas:"fe_notas"};
-const OF={titulo:"ob_titulo",dir:"ob_dir",cli:"ob_cli",ano:"ob_ano",dur:"ob_dur",fmt:"ob_fmt",gen:"ob_gen",sin:"ob_sin",notas:"ob_notas"};
+const FF={nome:"fe_nome",local:"fe_local",evento:"fe_evento",plat:"fe_plat",valor:"fe_valor",abre:"fe_abre",prazo:"fe_prazo",resposta:"fe_resposta",tipo:"fe_tipo",cat:"fe_cat",link:"fe_link",notas:"fe_notas"};
+const OF={titulo:"ob_titulo",tmdb:"ob_tmdb",dir:"ob_dir",cli:"ob_cli",ano:"ob_ano",dur:"ob_dur",fmt:"ob_fmt",gen:"ob_gen",sin:"ob_sin",notas:"ob_notas"};
 let cur={};
 function openForm(dlg,map,obj,title,tEl,delBtn){for(const k in map)$(map[k]).value=obj[k]||(k==="fmt"?"Curta-metragem":"");$(tEl).textContent=title;$(delBtn).hidden=!obj.id;$(dlg).showModal()}
+function verCapa(u){$("ob_prev").hidden=$("ob_semcapa").hidden=!u;if(u)$("ob_prev").src=u;else $("ob_prev").removeAttribute("src")}
+function openObra(o,title){cur.o=o.id||null;cur.semCapa=false;$("ob_capa").value="";verCapa(safeUrl(o.capa));openForm("dObra",OF,o,title,"fObraT","ob_del")}
 const read=map=>Object.fromEntries(Object.entries(map).map(([k,i])=>[k,$(i).value.trim()]));
 $("st_s").innerHTML=ST.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");
 function openShare(o){cur.sh=o.id;$("shObra").textContent=o.titulo;$("sh_link").value=baseUrl()+"#cliente-"+o.token;$("sh_open").href="#cliente-"+o.token;
@@ -412,49 +496,64 @@ document.addEventListener("click",async e=>{
   if(t.dataset.close!==undefined){t.closest("dialog").close();return}
   const a=t.dataset.act;
   if(a==="newFest"){cur.f=null;openForm("dFest",FF,{},"Novo festival","fFestT","fe_del")}
-  else if(a==="newObra"){cur.o=null;openForm("dObra",OF,{},"Nova obra","fObraT","ob_del")}
+  else if(a==="newObra")openObra({},"Nova obra");
+  else if(t.dataset.pg){filt.p=Number(t.dataset.pg);render()}
+  else if(t.id==="ob_semcapa"){cur.semCapa=true;$("ob_capa").value="";verCapa("")}
   else if(a==="logout"){await sb.auth.signOut();location.hash=""}
   else if(t.dataset.ef){const f=S.fest.find(x=>x.id===t.dataset.ef);cur.f=f.id;openForm("dFest",FF,f,"Editar festival","fFestT","fe_del")}
-  else if(t.dataset.eo){const o=S.obras.find(x=>x.id===t.dataset.eo);cur.o=o.id;openForm("dObra",OF,o,"Editar obra","fObraT","ob_del")}
+  else if(t.dataset.eo){const o=S.obras.find(x=>x.id===t.dataset.eo);openObra(o,"Editar obra")}
   else if(t.dataset.st){const[o,f]=t.dataset.st.split("|");cur.s={o,f};const st=getSt(o,f);
     $("st_s").value=st.s||"";$("st_data").value=st.data||"";$("st_premio").value=st.premio||"";$("st_obs").value=st.obs||"";
-    $("fStT").textContent=S.obras.find(x=>x.id===o)?.titulo||"Status";$("fStSub").textContent=S.fest.find(x=>x.id===f)?.nome||"";$("dSt").showModal();$("st_s").focus()}
+    $("fStT").textContent=S.obras.find(x=>x.id===o)?.titulo||"Status";$("fStSub").textContent=S.fmap[f]?.nome||"";
+    $("fStAuto").hidden=!st.auto;$("fStAuto").textContent=st.auto?"Fechado automaticamente: o prazo terminou em "+fmt(S.fmap[f].prazo)+" sem inscrição.":"";$("dSt").showModal();$("st_s").focus()}
   else if(t.dataset.share){const o=S.obras.find(x=>x.id===t.dataset.share);if(o)openShare(o)}
   else if(t.id==="sh_copy")copiar($("sh_link").value,"Link copiado.");
   else if(t.id==="sh_txt"){const o=S.obras.find(x=>x.id===cur.sh);if(o)copiar(resumo(o),"Resumo copiado.")}
-  else if(t.id==="sh_dl"){const o=S.obras.find(x=>x.id===cur.sh);if(o){baixar("Relatório - "+String(o.titulo).replace(/[\\/:*?"<>|]+/g,"-")+".html",standalone(o));toast("Arquivo baixado.")}}
+  else if(t.id==="sh_dl"){const o=S.obras.find(x=>x.id===cur.sh);if(o){baixar("Relatório - "+String(o.titulo).replace(/[\\/:*?"<>|]+/g,"-")+".html",await standalone(o));toast("Arquivo baixado.")}}
   else if(t.id==="sh_new"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="Confirmar: o link atual vai parar de funcionar";return}
     const id=cur.sh;t.disabled=true;const ok=await run(sb.from("obras").update({token:crypto.randomUUID()}).eq("id",id),"Link novo gerado. O anterior não funciona mais.");t.disabled=false;
     const o=S.obras.find(x=>x.id===id);if(ok&&o)openShare(o)}
   else if(t.id==="fe_del"&&cur.f){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="Confirmar exclusão";return}
     $("dFest").close();run(sb.from("festivais").delete().eq("id",cur.f),"Festival excluído.")}
   else if(t.id==="ob_del"&&cur.o){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent="Confirmar exclusão";return}
-    $("dObra").close();if(await run(sb.from("obras").delete().eq("id",cur.o),"Obra excluída."))location.hash=""}
+    $("dObra").close();const capa=S.obras.find(x=>x.id===cur.o)?.capa;if(await run(sb.from("obras").delete().eq("id",cur.o),"Obra excluída.")){apagarCapa(capa);location.hash=""}}
 });
 for(const d of["dFest","dObra"])$(d).addEventListener("close",()=>{for(const b of $(d).querySelectorAll(".danger")){b.dataset.sure="";b.textContent="Excluir"}});
 
-$("fFest").addEventListener("submit",async e=>{e.preventDefault();const v=read(FF);if(v.link&&!safeUrl(v.link))v.link="https://"+v.link.replace(/^\w+:\/\//,"");
-  const novo=!cur.f;const id=cur.f||nid();$("dFest").close();
-  run(sb.from("festivais").upsert({id,...v,abre:nul(v.abre),prazo:nul(v.prazo)}),novo?"Festival cadastrado.":"Festival atualizado.")});
-$("fObra").addEventListener("submit",async e=>{e.preventDefault();const v=read(OF);const novo=!cur.o;const id=cur.o||nid();$("dObra").close();
-  if(await run(sb.from("obras").upsert({id,...v}),novo?"Obra cadastrada.":"Obra atualizada.")&&novo)location.hash="obra-"+id});
+$("fFest").addEventListener("submit",async e=>{e.preventDefault();const v=read(FF);v.link=https(v.link);
+  const novo=!cur.f;const id=cur.f||nid();$("dFest").close();if(novo)filt.p=1;
+  run(sb.from("festivais").upsert({id,...v,abre:nul(v.abre),prazo:nul(v.prazo),resposta:nul(v.resposta)}),novo?"Festival cadastrado.":"Festival atualizado.")});
+$("ob_capa").addEventListener("change",e=>{const f=e.target.files[0];if(f){cur.semCapa=false;verCapa(URL.createObjectURL(f))}});
+$("fObra").addEventListener("submit",async e=>{e.preventDefault();const v=read(OF);v.tmdb=https(v.tmdb);const novo=!cur.o;const id=cur.o||nid();
+  const b=e.submitter||$("fObra").querySelector(".pri"),file=$("ob_capa").files[0],antiga=S.obras.find(x=>x.id===id)?.capa||"";
+  let nova="";b.disabled=true;
+  try{
+    if(file){b.textContent="Enviando capa…";
+      try{nova=await enviarCapa(id,file)}catch(x){toast("Capa não enviada: "+erroMsg(x));return}
+      v.capa=nova}
+    else if(cur.semCapa)v.capa="";
+    if(!await run(sb.from("obras").upsert({id,...v}),novo?"Obra cadastrada.":"Obra atualizada.")){apagarCapa(nova);return}
+    if("capa" in v&&antiga!==v.capa)apagarCapa(antiga);
+    $("dObra").close();if(novo)location.hash="obra-"+id;
+  }finally{b.disabled=false;b.textContent="Salvar"}});
 $("fSt").addEventListener("submit",async e=>{e.preventDefault();const{o,f}=cur.s;const v={s:$("st_s").value,data:$("st_data").value,premio:$("st_premio").value.trim(),obs:$("st_obs").value.trim()};$("dSt").close();
-  const old=getSt(o,f);if(old.s===v.s&&(old.data||"")===v.data&&(old.premio||"")===v.premio&&(old.obs||"")===v.obs)return;
+  const old=rawSt(o,f);if(getSt(o,f).auto&&v.s==="fechado")v.s=old.s; // mantém o status anterior, caso o prazo seja prorrogado
+  if(old.s===v.s&&(old.data||"")===v.data&&(old.premio||"")===v.premio&&(old.obs||"")===v.obs)return;
   const vazio=!v.s&&!v.data&&!v.premio&&!v.obs;
-  run(vazio?sb.from("status").delete().eq("obra",o).eq("fest",f):sb.from("status").upsert({obra:o,fest:f,...v,data:nul(v.data),atualizado:new Date().toISOString()}),"Status: "+SL[v.s])});
+  run(vazio?sb.from("status").delete().eq("obra",o).eq("fest",f):sb.from("status").upsert({obra:o,fest:f,...v,data:nul(v.data),atualizado:new Date().toISOString()}),PEND.includes(v.s)&&venceu(S.fmap[f])?"Salvo. Como o prazo terminou, continua como Fechado.":"Status: "+SL[v.s])});
 $("fShare").addEventListener("submit",e=>e.preventDefault());
 
 document.addEventListener("submit",async e=>{if(e.target.id!=="fLogin")return;e.preventDefault();
   const b=$("lg_btn");b.disabled=true;
   const {error}=await sb.auth.signInWithPassword({email:$("lg_email").value.trim(),password:$("lg_pass").value});
   b.disabled=false;if(error){S.loginMsg="E-mail ou senha incorretos.";$("app").innerHTML=viewLogin(S.loginMsg);$("lg_email").focus()}});
-document.addEventListener("input",e=>{if(e.target.id==="q"){filt.q=e.target.value;render()}});
-document.addEventListener("change",e=>{if(e.target.id==="fi"){filt.i=e.target.value;render()}});
+document.addEventListener("input",e=>{if(e.target.id==="q"){filt.q=e.target.value;filt.p=1;render()}});
+document.addEventListener("change",e=>{if(e.target.id==="fi"){filt.i=e.target.value;filt.p=1;render()}else if(e.target.id==="fo"){filt.ord=e.target.value;filt.p=1;render()}});
 
 /* ---------- início ---------- */
 if(sb){
   sb.auth.onAuthStateChange((ev,session)=>{const u=session?.user||null;const mudou=(u&&u.id)!==(S.user&&S.user.id);S.user=u;
-    if(mudou){S.loaded=false;S.loginMsg="";if(u)loadAll();else{S.fest=[];S.obras=[];S.st={}}render()}});
+    if(mudou){S.loaded=false;S.loginMsg="";if(u)loadAll();else{S.fest=[];S.fmap={};S.obras=[];S.st={}}render()}});
   sb.auth.getSession().then(({data})=>{S.user=data.session?.user||null;if(S.user)loadAll();render()});
   addEventListener("focus",()=>{if(S.user&&!document.querySelector("dialog[open]"))loadAll()});
   setInterval(()=>{if(S.user&&document.visibilityState==="visible"&&!document.querySelector("dialog[open]"))loadAll();
