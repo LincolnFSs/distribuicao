@@ -110,6 +110,12 @@ tr.hoje button.ghost{color:#fff;border-color:#fff}
 .nav .btn[aria-current]{background:var(--ink);color:var(--bg)}
 .endnav{margin-top:24px}
 .sechead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:12px}.sechead h2{margin:0}
+.sel{position:relative}.sel summary{list-style:none;cursor:pointer;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);display:flex;align-items:center;gap:8px}
+.sel summary::-webkit-details-marker{display:none}.sel summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.sel summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}.sel.on summary{border-color:var(--ink);font-weight:600}
+.selp{position:absolute;z-index:4;top:calc(100% + 4px);left:0;width:min(320px,calc(100vw - 32px));max-height:340px;overflow:auto;background:var(--panel);border:1px solid var(--ink);border-radius:8px;padding:8px}
+.selp label{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 8px;font-size:15px;line-height:1.25;color:var(--ink);cursor:pointer}
+.selp input{flex:none;width:20px;height:20px;min-height:0;padding:0;margin:0;accent-color:var(--acc)}.selp p{margin:4px 8px}.selp button{width:100%;justify-content:center;margin-top:4px}
 .hist{margin-top:36px}.premios{white-space:pre-line;font-weight:600;color:var(--accInk)}
 .meta{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--mute);margin-top:10px}
 .syn{max-width:70ch;margin:16px 0 0}
@@ -348,21 +354,31 @@ function alerta(O){
   return L.length?`<div class="alerta" role="alert"><h2>Hoje é o último dia de inscrição</h2><ul>${L.map(({f,o})=>{const u=safeUrl(f.link);return`<li><b>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(f.nome)}</a>`:esc(f.nome)}</b>: falta inscrever ou decidir ${esc(o.map(x=>x.titulo).join(", "))}</li>`}).join("")}</ul></div>`:""}
 
 /* ---------- telas ---------- */
-const novoFilt=()=>({q:"",i:"todas",ord:"rec",p:1});
+const novoFilt=()=>({q:"",i:"todas",ord:"prazo",p:1});
+/* obras escolhidas para a página inicial: ficam guardadas neste navegador; nenhuma = todas */
+let selObras=[],selAberto=false;
+try{const v=JSON.parse(localStorage.getItem("obrasInicio"));if(Array.isArray(v))selObras=v}catch{}
+function escolher(ids){selObras=ids;try{localStorage.setItem("obrasInicio",JSON.stringify(ids))}catch{}render()}
+const visiveis=O=>{const v=O.filter(o=>selObras.includes(o.id));return v.length?v:O};
+function seletor(O){if(!O.length)return"";const n=O.filter(o=>selObras.includes(o.id)).length;
+  return`<details class="sel${n?" on":""}" id="selObras"${selAberto?" open":""}><summary>${n?`Obras: ${n} de ${O.length}`:"Todas as obras"}</summary><div class="selp" id="selp" role="group" aria-label="Obras para mostrar">
+     <p class="dim">Marque as obras que quer ver. Sem nenhuma marcada, aparecem todas.</p>
+     ${O.map(o=>`<label><input type="checkbox" id="vo_${esc(o.id)}" data-vo="${esc(o.id)}"${selObras.includes(o.id)?" checked":""}><span>${esc(o.titulo)}</span></label>`).join("")}
+     ${n?`<button type="button" data-act="todasObras">Mostrar todas</button>`:""}</div></details>`}
 let filtHome=novoFilt(),filtObra={},filt=filtHome; // filt aponta para o filtro da tela aberta
 function filtrar(){
   const ordem=sortFest(S.fest);if(filt.ord==="rec")ordem.sort((a,b)=>String(b.criado).localeCompare(String(a.criado)));
   return ordem.filter(f=>{
     const q=filt.q.trim().toLowerCase();if(q&&!(`${f.nome} ${f.local} ${f.plat} ${f.cat}`.toLowerCase().includes(q)))return false;
     const k=ins(f).k;if(filt.i==="abertas")return aberto(f);if(filt.i==="breve")return k==="breve";if(filt.i==="enc")return k==="enc";return true})}
-function barra(dica){return`<div class="bar"><input id="q" type="search" placeholder="Buscar festival, local, plataforma…" value="${esc(filt.q)}" aria-label="Buscar">
+function barra(dica,extra=""){return`<div class="bar"><input id="q" type="search" placeholder="Buscar festival, local, plataforma…" value="${esc(filt.q)}" aria-label="Buscar">
      <select id="fi" aria-label="Filtrar inscrições">${[["todas","Todas as inscrições"],["abertas","Abertas"],["breve","Abrem em breve"],["enc","Encerradas"]].map(([v,t])=>`<option value="${v}"${filt.i===v?" selected":""}>${t}</option>`).join("")}</select>
      <select id="fo" aria-label="Ordem da lista">${[["rec","Cadastrados mais recentes"],["prazo","Prazo mais próximo"]].map(([v,t])=>`<option value="${v}"${filt.ord===v?" selected":""}>${t}</option>`).join("")}</select>
-     <span class="dim">${dica}</span></div>`}
+     ${extra}<span class="dim">${dica}</span></div>`}
 function celFest(f){const u=safeUrl(f.link);return`<td class="fest"><b>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(f.nome)}</a>`:esc(f.nome)}</b><small>${esc([f.local,f.evento].filter(Boolean).join(" · "))}</small> ${tag(f.tipo)}</td>`}
 function viewHome(){
   filt=filtHome;
-  const F=S.fest,O=sortObras(S.obras);
+  const F=S.fest,O=sortObras(S.obras),V=visiveis(O);
   const open=F.filter(aberto);
   const prox=sortFest(open).slice(0,3);
   let insc=0,sel=0;for(const k in S.st){const s=S.st[k].s;if(s==="inscrito")insc++;if(s==="selecionado"||s==="premiado")sel++}
@@ -384,19 +400,19 @@ function viewHome(){
      <div class="acts"><button class="pri" data-act="newFest">+ Cadastrar festival</button><button data-act="newObra">+ Cadastrar obra</button></div></div></div></section>`;
   return head+`<section class="band" style="padding-top:0"><div class="wrap">
     <h2>Mostras e festivais</h2>
-    ${barra("Clique no status de uma obra para alterá-lo.")}
-    <div class="tbl scroll"><table id="grid"><thead><tr><th>Festival</th><th>Inscrição</th><th>Prazo</th><th>Resposta</th><th>Valor</th>${O.map(o=>`<th class="obra"><a href="#obra-${esc(o.id)}">${esc(o.titulo)}</a>${o.ano?`<div class="dim">${esc(o.ano)}</div>`:""}</th>`).join("")}<th></th></tr></thead>
+    ${barra("Clique no status de uma obra para alterá-lo.",seletor(O))}
+    <div class="tbl scroll"><table id="grid"><thead><tr><th>Festival</th><th>Inscrição</th><th>Prazo</th><th>Resposta</th><th>Valor</th>${V.map(o=>`<th class="obra"><a href="#obra-${esc(o.id)}">${esc(o.titulo)}</a>${o.ano?`<div class="dim">${esc(o.ano)}</div>`:""}</th>`).join("")}<th></th></tr></thead>
     <tbody>${pg.itens.map(f=>{const i=ins(f);return`<tr${i.k==="hoje"?' class="hoje"':""}>
       ${celFest(f)}
       <td><span class="ins ${i.k}">${esc(i.t)}</span>${f.plat?`<div class="dim">${esc(f.plat)}</div>`:""}</td>
       <td class="num">${esc(fmt(f.prazo))||'<span class="dim">—</span>'}</td>
       <td class="num">${esc(fmt(f.resposta))||'<span class="dim">—</span>'}</td>
       <td class="num">${esc(f.valor)||'<span class="dim">—</span>'}</td>
-      ${O.map(o=>`<td>${chip(o.id,f.id)}</td>`).join("")}
-      <td><button class="ghost" data-ef="${esc(f.id)}" aria-label="Editar ${esc(f.nome)}">Editar</button></td></tr>`}).join("")||`<tr><td colspan="${6+O.length}" class="dim">Nenhum festival neste filtro.</td></tr>`}</tbody></table></div>${pg.html}
+      ${V.map(o=>`<td>${chip(o.id,f.id)}</td>`).join("")}
+      <td><button class="ghost" data-ef="${esc(f.id)}" aria-label="Editar ${esc(f.nome)}">Editar</button></td></tr>`}).join("")||`<tr><td colspan="${6+V.length}" class="dim">Nenhum festival neste filtro.</td></tr>`}</tbody></table></div>${pg.html}
     </div></section>
     <section class="band" style="padding-top:0"><div class="wrap"><h2>Obras</h2>
-    ${O.length?`<div class="cards">${O.map(o=>{const c=count(o.id);const tot=F.length||1;return`<a class="card" href="#obra-${esc(o.id)}">${safeUrl(o.capa)?`<img class="cp" src="${esc(o.capa)}" alt="" loading="lazy">`:""}<h3>${esc(o.titulo)}</h3>
+    ${O.length?`<div class="cards">${V.map(o=>{const c=count(o.id);const tot=F.length||1;return`<a class="card" href="#obra-${esc(o.id)}">${safeUrl(o.capa)?`<img class="cp" src="${esc(o.capa)}" alt="" loading="lazy">`:""}<h3>${esc(o.titulo)}</h3>
       <div class="dim">${esc([o.dir,o.ano,o.fmt].filter(Boolean).join(" · "))}</div>${steps(c,tot)}
       <div class="legend"><span>${c.inscrito||0} inscrito</span><span>${c.selecionado||0} selecionado</span><span>${c.premiado||0} premiado</span><span>${c.nao||0} não sel.</span></div></a>`}).join("")}</div>`
       :`<div class="empty"><p>Nenhuma obra cadastrada ainda.</p><button data-act="newObra">+ Cadastrar obra</button></div>`}
@@ -479,6 +495,7 @@ function navBar(h,tok){
 function route(){
   const h=location.hash.slice(1);let m;const app=$("app");
   const keepQ=document.activeElement&&document.activeElement.id==="q";
+  const keepV=$("selObras")?.contains(document.activeElement)?document.activeElement.id||"sum":"",selTop=$("selp")?.scrollTop||0;
   if(!sb){app.innerHTML=viewSetup();return}
   if(m=h.match(/^cliente-([0-9a-f-]{36})$/i)){
     if(S.cliTok!==m[1]){loadCli(m[1]);return}
@@ -490,6 +507,8 @@ function route(){
   S.cliTok=null;
   if(!S.user){if(!$("fLogin"))app.innerHTML=viewLogin(S.loginMsg);return}
   app.innerHTML=navBar(h)+((m=h.match(/^obra-([\w]+)$/))?viewObra(m[1]):viewHome());
+  if($("selp")){$("selp").scrollTop=selTop;ajustarSel()}
+  if(keepV&&$("selObras"))($(keepV)||$("selObras").querySelector("summary")).focus({preventScroll:true});
   if(keepQ&&$("q")){const q=$("q");q.focus();q.setSelectionRange(q.value.length,q.value.length)}
 }
 let rt=0;const render=()=>{cancelAnimationFrame(rt);rt=requestAnimationFrame(route)};
@@ -530,6 +549,7 @@ document.addEventListener("click",async e=>{
   const a=t.dataset.act;
   if(a==="newFest"){cur.f=null;openForm("dFest",FF,{},"Novo festival","fFestT","fe_del")}
   else if(a==="newObra")openObra({},"Nova obra");
+  else if(a==="todasObras")escolher([]);
   else if(t.dataset.pg){filt.p=Number(t.dataset.pg);render()}
   else if(t.id==="ob_semcapa"){cur.semCapa=true;$("ob_capa").value="";verCapa("")}
   else if(a==="logout"){await sb.auth.signOut();location.hash=""}
@@ -571,7 +591,7 @@ $("fObra").addEventListener("submit",async e=>{e.preventDefault();const v=read(O
     else if(cur.semCapa)v.capa="";
     if(!await run(sb.from("obras").upsert({id,...v}),novo?"Obra cadastrada.":"Obra atualizada.")){apagarCapa(nova);return}
     if("capa" in v&&antiga!==v.capa)apagarCapa(antiga);
-    $("dObra").close();if(novo)location.hash="obra-"+id;
+    $("dObra").close();if(novo){if(selObras.length)escolher([...selObras,id]);location.hash="obra-"+id}
   }finally{b.disabled=false;b.textContent="Salvar"}});
 $("fHist").addEventListener("submit",async e=>{e.preventDefault();const v=read(HF),novo=!cur.h,b=$("fHist").querySelector(".pri");
   b.disabled=true;
@@ -588,7 +608,15 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="fLogin")return;e.
   const {error}=await sb.auth.signInWithPassword({email:$("lg_email").value.trim(),password:$("lg_pass").value});
   b.disabled=false;if(error){S.loginMsg="E-mail ou senha incorretos.";$("app").innerHTML=viewLogin(S.loginMsg);$("lg_email").focus()}});
 document.addEventListener("input",e=>{if(e.target.id==="q"){filt.q=e.target.value;filt.p=1;render()}});
-document.addEventListener("change",e=>{if(e.target.id==="fi"){filt.i=e.target.value;filt.p=1;render()}else if(e.target.id==="fo"){filt.ord=e.target.value;filt.p=1;render()}});
+/* mantem o painel dentro da tela */
+const ajustarSel=()=>{const p=$("selp");if(!p)return;p.style.left="0";const d=p.getBoundingClientRect().right-(document.documentElement.clientWidth-16);if(d>0)p.style.left=-d+"px"};
+addEventListener("resize",ajustarSel);
+const fecharSel=()=>{selAberto=false;if($("selObras"))$("selObras").open=false};
+document.addEventListener("toggle",e=>{if(e.target.id==="selObras"&&e.target.isConnected){selAberto=e.target.open;ajustarSel()}},true);
+document.addEventListener("pointerdown",e=>{if(selAberto&&!e.target.closest("#selObras"))fecharSel()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&selAberto&&!document.querySelector("dialog[open]")){fecharSel();$("selObras")?.querySelector("summary").focus()}});
+addEventListener("hashchange",fecharSel);
+document.addEventListener("change",e=>{const vo=e.target.dataset.vo;if(vo){const ids=S.obras.map(o=>o.id).filter(i=>i!==vo&&selObras.includes(i));escolher(e.target.checked?[...ids,vo]:ids);return}if(e.target.id==="fi"){filt.i=e.target.value;filt.p=1;render()}else if(e.target.id==="fo"){filt.ord=e.target.value;filt.p=1;render()}});
 
 /* ---------- início ---------- */
 if(sb){
